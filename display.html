@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Display</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #111;
+      color: #fff;
+    }
+
+    .page {
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      outline: none;
+      resize: vertical;
+      font-size: 20px;
+      line-height: 1.5;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .btn-main {
+      background: #fff;
+      color: #000;
+      font-weight: 700;
+    }
+
+    .btn-secondary {
+      background: #333;
+      color: #fff;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .hint {
+      text-align: center;
+      color: #aaa;
+      font-size: 14px;
+    }
+
+    #displayPage {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+      z-index: 10;
+    }
+
+    #stage {
+      width: 100vw;
+      height: 100vh;
+      padding: 3vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #displayText {
+      width: 100%;
+      max-height: 100%;
+      text-align: center;
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: 0.02em;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    dialog {
+      width: min(92vw, 420px);
+      border: none;
+      border-radius: 16px;
+      padding: 20px;
+      background: #fff;
+      color: #000;
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.6);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 16px 0;
+      font-size: 16px;
+    }
+
+    input[type="color"] {
+      width: 64px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .dialog-actions button {
+      padding: 10px 16px;
+      font-size: 16px;
+    }
+
+    .black-btn {
+      background: #000;
+      color: #fff;
+    }
+
+    .gray-btn {
+      background: #eee;
+      color: #000;
+    }
+  </style>
+</head>
+<body>
+  <main class="page" id="editPage">
+    <section class="panel">
+      <h1><a href="./index.html">Display</a></h1>
+
+      <textarea id="inputText" placeholder="输入要展示的内容">这家味道怎么样？</textarea>
+
+      <div class="btn-row">
+        <button class="btn-secondary" id="settingBtn">设置</button>
+        <button class="btn-main" id="showBtn">展示</button>
+      </div>
+
+      <div class="hint">默认黑底白字。展示后点击屏幕可退出。</div>
+    </section>
+  </main>
+
+  <section id="displayPage">
+    <div id="stage">
+      <div id="displayText"></div>
+    </div>
+  </section>
+
+  <dialog id="settingDialog">
+    <h2>设置</h2>
+
+    <div class="setting-row">
+      <label for="bgColor">底色</label>
+      <input type="color" id="bgColor" value="#000000">
+    </div>
+
+    <div class="setting-row">
+      <label for="textColor">字颜色</label>
+      <input type="color" id="textColor" value="#ffffff">
+    </div>
+
+    <div class="dialog-actions">
+      <button class="gray-btn" id="resetBtn">恢复默认</button>
+      <button class="black-btn" id="closeSettingBtn">完成</button>
+    </div>
+  </dialog>
+
+  <script>
+    const inputText = document.getElementById("inputText");
+    const showBtn = document.getElementById("showBtn");
+    const settingBtn = document.getElementById("settingBtn");
+    const settingDialog = document.getElementById("settingDialog");
+    const closeSettingBtn = document.getElementById("closeSettingBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const bgColor = document.getElementById("bgColor");
+    const textColor = document.getElementById("textColor");
+
+    const displayPage = document.getElementById("displayPage");
+    const stage = document.getElementById("stage");
+    const displayText = document.getElementById("displayText");
+
+    function fitText() {
+      const stageWidth = stage.clientWidth;
+      const stageHeight = stage.clientHeight;
+
+      let low = 1;
+      let high = 1000;
+      let best = 1;
+
+      displayText.style.width = stageWidth + "px";
+
+      for (let i = 0; i < 30; i++) {
+        const mid = (low + high) / 2;
+        displayText.style.fontSize = mid + "px";
+
+        const fits =
+          displayText.scrollWidth <= stageWidth + 1 &&
+          displayText.scrollHeight <= stageHeight + 1;
+
+        if (fits) {
+          best = mid;
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+
+      displayText.style.fontSize = best + "px";
+    }
+
+    function showDisplay() {
+      const text = inputText.value.trim() || " ";
+
+      displayText.textContent = text;
+      displayPage.style.background = bgColor.value;
+      displayText.style.color = textColor.value;
+      displayPage.style.display = "flex";
+
+      setTimeout(() => {
+        fitText();
+
+        if (displayPage.requestFullscreen) {
+          displayPage.requestFullscreen().catch(() => {});
+        } else if (displayPage.webkitRequestFullscreen) {
+          displayPage.webkitRequestFullscreen();
+        }
+      }, 50);
+    }
+
+    function hideDisplay() {
+      displayPage.style.display = "none";
+
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitFullscreenElement) {
+        document.webkitExitFullscreen();
+      }
+    }
+
+    showBtn.addEventListener("click", showDisplay);
+
+    displayPage.addEventListener("click", hideDisplay);
+
+    settingBtn.addEventListener("click", () => {
+      settingDialog.showModal();
+    });
+
+    closeSettingBtn.addEventListener("click", () => {
+      settingDialog.close();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      bgColor.value = "#000000";
+      textColor.value = "#ffffff";
+    });
+
+    window.addEventListener("resize", () => {
+      if (displayPage.style.display === "flex") {
+        setTimeout(fitText, 100);
+      }
+    });
+
+    window.addEventListener("orientationchange", () => {
+      if (displayPage.style.display === "flex") {
+        setTimeout(fitText, 300);
+      }
+    });
+  </script>
+</body>
+</html>

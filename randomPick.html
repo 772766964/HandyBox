@@ -762,7 +762,7 @@
 </head>
 
 <body>
-  <div id="app" class="app"></div>
+  <a href="./index.html"><div id="app" class="app"></div></a>
 
   <div id="modalMask" class="modal-mask" onclick="closeModalByMask(event)">
     <div id="modal" class="modal" onclick="event.stopPropagation()"></div>
@@ -818,7 +818,7 @@
         }
 
         return {
-          cards: []
+          cards: createSampleCards()
         };
       } catch (error) {
         console.error(error);
@@ -902,6 +902,164 @@
         lastUsedAt: null,
         lastResult: null
       };
+    }
+
+    function createSampleCards() {
+      const samples = [
+        {
+          name: "抛硬币",
+          description: "选择困难时随机决定",
+          color: "#f59e1b",
+          mode: "one",
+          filterMode: "none",
+          names: `
+    正面
+    反面
+          `
+        },
+        {
+          name: "今天吃什么",
+          description: "选择困难时随机决定一顿饭。",
+          color: "#f59e2b",
+          mode: "one",
+          filterMode: "none",
+          names: `
+    火锅
+    烤肉
+    麻辣烫
+    兰州拉面
+    寿司
+    披萨
+    汉堡
+    炒饭
+    盖浇饭
+    轻食沙拉
+    小菜园
+    KFC
+          `
+        },{
+          name: "抽奖小工具",
+          description: "适合年会、直播、社群福利抽奖。",
+          color: "#dc2626",
+          mode: "multi",
+          filterMode: "permanent",
+          count: 3,
+          names: `
+    一等奖候选人
+    二等奖候选人
+    三等奖候选人
+    幸运观众 1
+    幸运观众 2
+    幸运观众 3
+    幸运观众 4
+    幸运观众 5
+    幸运观众 6
+    幸运观众 7
+          `
+        },
+        {
+          name: "课堂随机点名",
+          description: "适合课堂提问、会议随机发言、活动互动。",
+          color: "#2563eb",
+          mode: "one",
+          filterMode: "round",
+          names: `
+    张三
+    李四
+    王五
+    赵六
+    陈晨
+    刘洋
+    周雨
+    吴昊
+    郑楠
+    孙悦
+          `
+        },
+        {
+          name: "随机分组",
+          description: "适合课堂小组、团建、讨论分组。",
+          color: "#16a34a",
+          mode: "group",
+          filterMode: "none",
+          groupBy: "groupCount",
+          groupCount: 3,
+          groupSize: 4,
+          names: `
+    张三
+    李四
+    王五
+    赵六
+    钱七
+    孙八
+    周九
+    吴十
+    郑一
+    王二
+    陈三
+    刘四
+          `
+        },
+        {
+          name: "值日 / 排班抽取",
+          description: "适合随机安排值日、任务负责人。",
+          color: "#7c3aed",
+          mode: "multi",
+          filterMode: "round",
+          count: 2,
+          names: `
+    张三
+    李四
+    王五
+    赵六
+    小明
+    小红
+    小刚
+    小丽
+          `
+        },
+        {
+          name: "真心话大冒险",
+          description: "聚会小游戏，随机抽题。",
+          color: "#ec4899",
+          mode: "one",
+          filterMode: "none",
+          names: `
+    说一个最近的小秘密
+    给通讯录第一个人发一句问候
+    模仿一种动物 10 秒
+    唱一句歌
+    讲一个冷笑话
+    说出现场一个人的优点
+    做 5 个深蹲
+    用三个词形容自己
+          `
+        }
+      ];
+
+      return samples.map(item => {
+        const card = createDefaultCard();
+
+        card.name = item.name;
+        card.description = item.description;
+        card.color = item.color;
+        card.mode = item.mode;
+
+        card.rules = {
+          count: item.count || 1,
+          filterMode: item.filterMode || "none",
+          groupBy: item.groupBy || "groupCount",
+          groupCount: item.groupCount || 2,
+          groupSize: item.groupSize || 3,
+          recordHistory: false
+        };
+
+        card.participants = buildParticipants(item.names, []);
+        card.createdAt = nowISO();
+        card.updatedAt = nowISO();
+
+        return card;
+      });
     }
 
     function normalizeCards(cards) {

@@ -641,7 +641,7 @@
     <main class="shell">
         <header class="topbar">
             <div class="brand">
-                <h1>番茄钟</h1>
+                <h1><a href="./index.html">番茄钟</a></h1>
                 <p>专注时隐藏干扰，只留下倒计时。</p>
             </div>
 
@@ -1142,9 +1142,9 @@
             clearInterval(state.intervalId);
             state.intervalId = setInterval(tick, 250);
 
-            if (state.mode === "focus") {
+            // if (state.mode === "focus") {
                 enterImmersive();
-            }
+            // }
 
             tick();
         }

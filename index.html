@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
 
-  <!-- viewport-fit=cover 用于适配 iPhone 刘海屏、安全区域 -->
   <meta
     name="viewport"
     content="width=device-width, initial-scale=1.0, viewport-fit=cover"
@@ -20,20 +19,21 @@
 
   <style>
     :root {
-      --bg: #111827;
-      --card-bg: #1f2937;
-      --card-bg-active: #374151;
-      --text: #f9fafb;
-      --muted: #9ca3af;
-      --muted-light: #6b7280;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-active: rgba(255, 255, 255, 0.18);
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.7);
+      --card-bg: rgba(30, 41, 59, 0.78);
+      --card-bg-hover: rgba(51, 65, 85, 0.9);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --muted-2: #64748b;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-active: rgba(255, 255, 255, 0.2);
+      --accent: #38bdf8;
 
-      --radius-lg: 20px;
-      --radius-md: 16px;
-
-      --page-max-width: 980px;
-      --card-min-height: 82px;
+      --page-max-width: 1080px;
+      --cols: 1;
+      --card-h: 78px;
+      --gap: 10px;
     }
 
     * {
@@ -41,17 +41,14 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    html {
-      min-height: 100%;
-      text-size-adjust: 100%;
-      -webkit-text-size-adjust: 100%;
-      background: var(--bg);
-    }
-
+    html,
     body {
       margin: 0;
-      min-height: 100%;
-      overflow-x: hidden;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
       font-family:
         "PingFang SC",
         "Microsoft YaHei",
@@ -61,11 +58,16 @@
         "Segoe UI",
         Arial,
         sans-serif;
+      text-size-adjust: 100%;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
       background:
-        radial-gradient(circle at top left, rgba(59, 130, 246, 0.16), transparent 34%),
-        radial-gradient(circle at bottom right, rgba(168, 85, 247, 0.12), transparent 32%),
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.24), transparent 32%),
+        radial-gradient(circle at 90% 18%, rgba(168, 85, 247, 0.2), transparent 28%),
+        radial-gradient(circle at 50% 100%, rgba(34, 197, 94, 0.12), transparent 34%),
         var(--bg);
-      color: var(--text);
     }
 
     a {
@@ -74,62 +76,164 @@
 
     .app {
       width: 100%;
-      min-height: 100vh;
-      min-height: 100svh;
-      min-height: 100dvh;
+      height: 100vh;
+      height: 100svh;
+      height: 100dvh;
       padding:
-        calc(env(safe-area-inset-top) + clamp(14px, 4vw, 24px))
-        calc(env(safe-area-inset-right) + clamp(14px, 4vw, 24px))
-        calc(env(safe-area-inset-bottom) + clamp(14px, 4vw, 24px))
-        calc(env(safe-area-inset-left) + clamp(14px, 4vw, 24px));
-      display: flex;
-      flex-direction: column;
+        calc(env(safe-area-inset-top) + clamp(10px, 3vw, 20px))
+        calc(env(safe-area-inset-right) + clamp(12px, 3vw, 22px))
+        calc(env(safe-area-inset-bottom) + clamp(10px, 3vw, 20px))
+        calc(env(safe-area-inset-left) + clamp(12px, 3vw, 22px));
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: clamp(8px, 2vw, 14px);
+      overflow: hidden;
+    }
+
+    .header,
+    .toolbar,
+    .grid-shell,
+    .pager {
+      width: 100%;
+      max-width: var(--page-max-width);
+      margin-left: auto;
+      margin-right: auto;
     }
 
     .header {
-      width: 100%;
-      max-width: var(--page-max-width);
-      margin: 0 auto clamp(14px, 4vw, 22px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand {
+      min-width: 0;
     }
 
     .title {
       margin: 0;
-      font-size: clamp(28px, 8vw, 40px);
-      line-height: 1.1;
-      font-weight: 850;
-      letter-spacing: 0.4px;
+      font-size: clamp(24px, 7vw, 38px);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: 0.3px;
     }
 
     .subtitle {
-      margin-top: 8px;
-      max-width: 36em;
-      font-size: clamp(13px, 3.6vw, 15px);
-      line-height: 1.55;
+      margin-top: 7px;
+      font-size: clamp(12px, 3.2vw, 14px);
+      line-height: 1.35;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #bae6fd;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(125, 211, 252, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      min-height: 38px;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+    }
+
+    .search-wrap::before {
+      content: "⌕";
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted-2);
+      font-size: 18px;
+      pointer-events: none;
+    }
+
+    .search {
+      width: 100%;
+      height: 40px;
+      border: 1px solid var(--border);
+      outline: none;
+      border-radius: 14px;
+      padding: 0 14px 0 38px;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.58);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      font-size: 14px;
+    }
+
+    .search::placeholder {
+      color: var(--muted-2);
+    }
+
+    .search:focus {
+      border-color: rgba(56, 189, 248, 0.58);
+      box-shadow:
+        0 0 0 3px rgba(56, 189, 248, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .grid-shell {
+      min-height: 0;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: clamp(8px, 2vw, 12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+        rgba(15, 23, 42, 0.34);
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      touch-action: pan-y;
     }
 
     .grid {
-      width: 100%;
-      max-width: var(--page-max-width);
-      margin: 0 auto;
+      height: 100%;
       display: grid;
-      grid-template-columns: 1fr;
-      gap: clamp(10px, 3vw, 14px);
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      grid-auto-rows: var(--card-h);
+      gap: var(--gap);
+      align-content: start;
     }
 
     .tool-card {
-      min-height: var(--card-min-height);
-      padding: clamp(13px, 3.8vw, 17px);
-      border-radius: var(--radius-lg);
-      background: rgba(31, 41, 55, 0.92);
+      min-width: 0;
+      height: var(--card-h);
+      padding: 10px;
+      border-radius: 17px;
+      background: var(--card-bg);
       border: 1px solid var(--border);
       color: inherit;
       text-decoration: none;
       display: flex;
       align-items: center;
-      gap: clamp(12px, 3vw, 15px);
-      touch-action: manipulation;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+      gap: 11px;
+      overflow: hidden;
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
       transition:
         transform 0.16s ease,
         background 0.16s ease,
@@ -138,196 +242,254 @@
     }
 
     .tool-card:active {
-      transform: scale(0.985);
-      background: var(--card-bg-active);
+      transform: scale(0.98);
+      background: var(--card-bg-hover);
       border-color: var(--border-active);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
     }
 
     .tool-card:focus-visible {
-      outline: 3px solid rgba(96, 165, 250, 0.9);
+      outline: 3px solid rgba(56, 189, 248, 0.85);
       outline-offset: 3px;
     }
 
     @media (hover: hover) and (pointer: fine) {
       .tool-card:hover {
         transform: translateY(-2px);
-        background: #273449;
-        border-color: rgba(255, 255, 255, 0.14);
-        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+        background: var(--card-bg-hover);
+        border-color: rgba(255, 255, 255, 0.16);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.24);
       }
     }
 
     .icon {
-      width: clamp(44px, 12vw, 52px);
-      height: clamp(44px, 12vw, 52px);
+      width: 46px;
+      height: 46px;
       border-radius: 15px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex: 0 0 auto;
-      font-size: clamp(22px, 6vw, 27px);
+      font-size: 24px;
       background:
-        linear-gradient(145deg, rgba(75, 85, 99, 0.95), rgba(55, 65, 81, 0.95));
+        radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.24), transparent 26%),
+        linear-gradient(145deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.18)),
+        rgba(51, 65, 85, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .tool-content {
       min-width: 0;
+      flex: 1;
     }
 
     .tool-title {
       margin-bottom: 4px;
-      font-size: clamp(15px, 4.4vw, 17px);
-      line-height: 1.25;
-      font-weight: 750;
-      text-transform: capitalize;
-      word-break: break-word;
+      font-size: 15px;
+      line-height: 1.15;
+      font-weight: 800;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
     }
 
     .tool-desc {
-      font-size: clamp(12px, 3.5vw, 13px);
-      line-height: 1.45;
-      color: var(--muted);
-      word-break: break-word;
-    }
-
-    .footer {
-      width: 100%;
-      max-width: var(--page-max-width);
-      margin: auto auto 0;
-      padding-top: clamp(18px, 5vw, 28px);
-      text-align: center;
       font-size: 12px;
+      line-height: 1.3;
+      color: var(--muted);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .pager {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 38px;
+    }
+
+    .pager-info {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .pager-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pager-btn {
+      height: 36px;
+      min-width: 58px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.55);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .pager-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .pager-btn:not(:disabled):active {
+      transform: scale(0.97);
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 110px;
+      overflow: hidden;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.38);
+      flex: 0 0 auto;
+    }
+
+    .dot.active {
+      width: 18px;
+      background: var(--accent);
+    }
+
+    .empty {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
       line-height: 1.6;
-      color: var(--muted-light);
+      padding: 20px;
+      grid-column: 1 / -1;
     }
 
     /*
-      竖屏手机：
-      保持单列，卡片足够大，方便单手点击。
+      小屏竖屏：更紧凑，确保分页控件和搜索栏仍在一屏内。
     */
-    @media (orientation: portrait) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /*
-      小屏手机：
-      进一步压缩左右边距，避免内容拥挤。
-    */
-    @media (max-width: 360px) {
+    @media (max-width: 390px) and (orientation: portrait) {
       .app {
-        padding-left: calc(env(safe-area-inset-left) + 12px);
-        padding-right: calc(env(safe-area-inset-right) + 12px);
+        gap: 8px;
+      }
+
+      .subtitle {
+        font-size: 12px;
+      }
+
+      .badge {
+        display: none;
+      }
+
+      .search {
+        height: 38px;
       }
 
       .tool-card {
-        border-radius: 16px;
+        border-radius: 15px;
       }
 
       .icon {
         width: 42px;
         height: 42px;
         border-radius: 13px;
-      }
-    }
-
-    /*
-      横屏手机：
-      降低头部高度，使用两列布局，减少纵向滚动。
-    */
-    @media (orientation: landscape) and (max-height: 560px) {
-      .app {
-        padding-top: calc(env(safe-area-inset-top) + 10px);
-        padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
-      }
-
-      .header {
-        margin-bottom: 10px;
-        display: grid;
-        grid-template-columns: auto 1fr;
-        align-items: end;
-        gap: 10px 16px;
-      }
-
-      .title {
-        font-size: clamp(24px, 5vw, 30px);
-      }
-
-      .subtitle {
-        margin-top: 0;
-        font-size: 12px;
-        line-height: 1.35;
-      }
-
-      .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-      }
-
-      .tool-card {
-        min-height: 68px;
-        padding: 11px 12px;
-        border-radius: 16px;
-      }
-
-      .icon {
-        width: 40px;
-        height: 40px;
-        border-radius: 13px;
-        font-size: 21px;
+        font-size: 22px;
       }
 
       .tool-title {
-        font-size: 15px;
+        font-size: 14px;
       }
 
       .tool-desc {
-        font-size: 12px;
-        line-height: 1.35;
+        font-size: 11.5px;
+      }
+    }
+
+    /*
+      手机横屏：压缩头部和卡片高度，优先显示更多工具。
+    */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .app {
+        gap: 7px;
+        padding-top: calc(env(safe-area-inset-top) + 8px);
+        padding-bottom: calc(env(safe-area-inset-bottom) + 8px);
       }
 
-      .footer {
-        padding-top: 10px;
+      .title {
+        font-size: clamp(22px, 4.5vw, 30px);
+      }
+
+      .subtitle {
+        display: none;
+      }
+
+      .badge {
+        padding: 5px 8px;
         font-size: 11px;
       }
-    }
 
-    /*
-      横屏且宽度较大：
-      例如大屏手机横屏，可以三列显示。
-    */
-    @media (orientation: landscape) and (min-width: 820px) and (max-height: 560px) {
-      .grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+      .search {
+        height: 34px;
+        border-radius: 12px;
+        font-size: 13px;
+      }
+
+      .grid-shell {
+        border-radius: 18px;
+        padding: 8px;
+      }
+
+      .tool-card {
+        padding: 8px;
+        border-radius: 14px;
+        gap: 9px;
+      }
+
+      .icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        font-size: 20px;
+      }
+
+      .tool-title {
+        font-size: 13.5px;
+        margin-bottom: 2px;
+      }
+
+      .tool-desc {
+        font-size: 11px;
+        line-height: 1.25;
+        -webkit-line-clamp: 1;
+      }
+
+      .pager {
+        min-height: 32px;
+      }
+
+      .pager-btn {
+        height: 30px;
+        min-width: 50px;
+        border-radius: 11px;
+        font-size: 12px;
       }
     }
 
-    /*
-      平板或普通宽屏：
-      两列布局。
-    */
-    @media (min-width: 720px) and (min-height: 561px) {
-      .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    /*
-      桌面宽屏：
-      三列布局。
-    */
-    @media (min-width: 1080px) and (min-height: 561px) {
-      .grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-    }
-
-    /*
-      减少动态效果：
-      尊重系统的“减少动态效果”设置。
-    */
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -344,130 +506,388 @@
 <body>
   <main class="app">
     <header class="header">
-      <h1 class="title">HandyBox</h1>
-      <div class="subtitle">一个放在手机里的轻量工具箱，可离线使用。</div>
+      <div class="brand">
+        <h1 class="title">HandyBox</h1>
+        <div class="subtitle">一个放在手机里的轻量工具箱，可离线使用。</div>
+      </div>
+      <div class="badge" id="toolCount">0 tools</div>
     </header>
 
-    <section class="grid" aria-label="工具列表">
-      <a class="tool-card" href="./guandan.html" aria-label="打开 Guan Dan">
-        <div class="icon" aria-hidden="true">🃏</div>
-        <div class="tool-content">
-          <div class="tool-title">Guan Dan</div>
-          <div class="tool-desc">记录红蓝队等级，适合牌局计分。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./recipe.html" aria-label="打开 Recipe">
-        <div class="icon" aria-hidden="true">🔪</div>
-        <div class="tool-content">
-          <div class="tool-title">Recipe</div>
-          <div class="tool-desc">菜单</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./cardBox.html" aria-label="打开 Card Box">
-        <div class="icon" aria-hidden="true">🎴</div>
-        <div class="tool-content">
-          <div class="tool-title">Card Box</div>
-          <div class="tool-desc">抽牌、随机卡牌、简单桌游辅助。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./randomPick.html" aria-label="打开 Random Pick">
-        <div class="icon" aria-hidden="true">❓</div>
-        <div class="tool-content">
-          <div class="tool-title">Random Pick</div>
-          <div class="tool-desc">随机数、随机选择。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./dice.html" aria-label="打开 Dice">
-        <div class="icon" aria-hidden="true">🎲</div>
-        <div class="tool-content">
-          <div class="tool-title">Dice</div>
-          <div class="tool-desc">随机掷骰，适合桌游和临时决策。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./pomodoro.html" aria-label="打开 Pomodoro">
-        <div class="icon" aria-hidden="true">⏱️</div>
-        <div class="tool-content">
-          <div class="tool-title">Pomodoro</div>
-          <div class="tool-desc">专注计时、休息提醒。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./russianRoulette.html" aria-label="打开 Russian Roulette">
-        <div class="icon" aria-hidden="true">🔫</div>
-        <div class="tool-content">
-          <div class="tool-title">Russian Roulette</div>
-          <div class="tool-desc">俄罗斯转盘。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./spinWheel.html" aria-label="打开 Spin Wheel">
-        <div class="icon" aria-hidden="true">🎡</div>
-        <div class="tool-content">
-          <div class="tool-title">Spin Wheel</div>
-          <div class="tool-desc">旋转转盘，随机选择。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./bmiCalc.html" aria-label="打开 BMI 计算">
-        <div class="icon" aria-hidden="true">⚖️</div>
-        <div class="tool-content">
-          <div class="tool-title">BMI</div>
-          <div class="tool-desc">BMI 计算与体重参考。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./scoreBoard.html" aria-label="打开 Score Board">
-        <div class="icon" aria-hidden="true">🏆</div>
-        <div class="tool-content">
-          <div class="tool-title">Score Board</div>
-          <div class="tool-desc">多人计分器，适合游戏和比赛。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./lifeCounter.html" aria-label="打开 Life Counter">
-        <div class="icon" aria-hidden="true">❤️</div>
-        <div class="tool-content">
-          <div class="tool-title">Life Counter</div>
-          <div class="tool-desc">生命值、血量或点数计数。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./passwordGenerator.html" aria-label="打开 Password Generator">
-        <div class="icon" aria-hidden="true">🔐</div>
-        <div class="tool-content">
-          <div class="tool-title">Password Generator</div>
-          <div class="tool-desc">快速生成随机密码。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./qr.html" aria-label="打开 QR 工具">
-        <div class="icon" aria-hidden="true">🔳</div>
-        <div class="tool-content">
-          <div class="tool-title">QR</div>
-          <div class="tool-desc">二维码生成或识别工具。</div>
-        </div>
-      </a>
-
-      <a class="tool-card" href="./truthOrDare.html" aria-label="打开 Truth Or Dare">
-        <div class="icon" aria-hidden="true">🎭</div>
-        <div class="tool-content">
-          <div class="tool-title">Truth Or Dare</div>
-          <div class="tool-desc">真心话大冒险。</div>
-        </div>
-      </a>
+    <section class="toolbar" aria-label="工具搜索">
+      <div class="search-wrap">
+        <input
+          id="searchInput"
+          class="search"
+          type="search"
+          placeholder="搜索工具..."
+          autocomplete="off"
+        />
+      </div>
     </section>
 
-    <div class="footer">
-      HandyBox · 离线可用的小工具箱
-    </div>
+    <section class="grid-shell" id="gridShell" aria-label="工具列表">
+      <div class="grid" id="toolGrid"></div>
+    </section>
+
+    <footer class="pager" aria-label="分页">
+      <div class="pager-info" id="pageInfo">第 1 / 1 页</div>
+
+      <div class="pager-actions">
+        <button class="pager-btn" id="prevBtn" type="button">上一页</button>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <button class="pager-btn" id="nextBtn" type="button">下一页</button>
+      </div>
+    </footer>
   </main>
 
   <script>
+    const tools = [
+      {
+        title: "Guan Dan",
+        desc: "记录红蓝队等级，适合牌局计分。",
+        icon: "🃏",
+        href: "./guandan.html",
+        aria: "打开 Guan Dan"
+      },
+      {
+        title: "Recipe",
+        desc: "菜谱小程序。",
+        icon: "🔪",
+        href: "./recipe.html",
+        aria: "打开 Recipe"
+      },
+      {
+        title: "Display",
+        desc: "文字放大显示。",
+        icon: "👁",
+        href: "./display.html",
+        aria: "打开 Display"
+      },
+      {
+        title: "Card Box",
+        desc: "抽牌、随机卡牌、简单桌游辅助。",
+        icon: "🎴",
+        href: "./cardBox.html",
+        aria: "打开 Card Box"
+      },
+      {
+        title: "Random Pick",
+        desc: "随机数、随机选择。",
+        icon: "❓",
+        href: "./randomPick.html",
+        aria: "打开 Random Pick"
+      },
+      {
+        title: "Dice",
+        desc: "随机掷骰，适合桌游和临时决策。",
+        icon: "🎲",
+        href: "./dice.html",
+        aria: "打开 Dice"
+      },
+      {
+        title: "Pomodoro",
+        desc: "专注计时、休息提醒。",
+        icon: "⏱️",
+        href: "./pomodoro.html",
+        aria: "打开 Pomodoro"
+      },
+      {
+        title: "Russian Roulette",
+        desc: "俄罗斯转盘。",
+        icon: "🔫",
+        href: "./russianRoulette.html",
+        aria: "打开 Russian Roulette"
+      },
+      {
+        title: "Spin Wheel",
+        desc: "旋转转盘，随机选择。",
+        icon: "🎡",
+        href: "./spinWheel.html",
+        aria: "打开 Spin Wheel"
+      },
+      {
+        title: "BMI",
+        desc: "BMI 计算与体重参考。",
+        icon: "⚖️",
+        href: "./bmiCalc.html",
+        aria: "打开 BMI 计算"
+      },
+      {
+        title: "Score Board",
+        desc: "多人计分器，适合游戏和比赛。",
+        icon: "🏆",
+        href: "./scoreBoard.html",
+        aria: "打开 Score Board"
+      },
+      {
+        title: "Life Counter",
+        desc: "生命值、血量或点数计数。",
+        icon: "❤️",
+        href: "./lifeCounter.html",
+        aria: "打开 Life Counter"
+      },
+      {
+        title: "Password Generator",
+        desc: "快速生成随机密码。",
+        icon: "🔐",
+        href: "./passwordGenerator.html",
+        aria: "打开 Password Generator"
+      },
+      {
+        title: "QR",
+        desc: "二维码生成或识别工具。",
+        icon: "🔳",
+        href: "./qr.html",
+        aria: "打开 QR 工具"
+      },
+      {
+        title: "Truth Or Dare",
+        desc: "真心话大冒险。",
+        icon: "🎭",
+        href: "./truthOrDare.html",
+        aria: "打开 Truth Or Dare"
+      }
+    ];
+
+    const state = {
+      page: 0,
+      cols: 1,
+      rows: 1,
+      perPage: 1,
+      query: ""
+    };
+
+    const root = document.documentElement;
+    const gridShell = document.getElementById("gridShell");
+    const toolGrid = document.getElementById("toolGrid");
+    const searchInput = document.getElementById("searchInput");
+    const pageInfo = document.getElementById("pageInfo");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const dots = document.getElementById("dots");
+    const toolCount = document.getElementById("toolCount");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function getFilteredTools() {
+      const q = state.query.trim().toLowerCase();
+
+      if (!q) {
+        return tools;
+      }
+
+      return tools.filter((tool) => {
+        return (
+          tool.title.toLowerCase().includes(q) ||
+          tool.desc.toLowerCase().includes(q)
+        );
+      });
+    }
+
+    function calculateLayout() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const landscape = w > h;
+
+      let cols = 1;
+      let cardH = 78;
+      let gap = 10;
+
+      if (landscape && h <= 560) {
+        cardH = 58;
+        gap = 8;
+
+        if (w >= 1080) {
+          cols = 4;
+        } else if (w >= 780) {
+          cols = 3;
+        } else {
+          cols = 2;
+        }
+      } else {
+        if (w >= 1080) {
+          cols = 3;
+        } else if (w >= 720) {
+          cols = 2;
+        } else {
+          cols = 1;
+        }
+
+        if (w <= 390) {
+          cardH = 72;
+        } else {
+          cardH = 78;
+        }
+
+        gap = 10;
+      }
+
+      root.style.setProperty("--cols", cols);
+      root.style.setProperty("--card-h", cardH + "px");
+      root.style.setProperty("--gap", gap + "px");
+
+      const gridHeight = gridShell.clientHeight - getGridShellVerticalPadding();
+      const rows = Math.max(1, Math.floor((gridHeight + gap) / (cardH + gap)));
+
+      state.cols = cols;
+      state.rows = rows;
+      state.perPage = Math.max(1, cols * rows);
+    }
+
+    function getGridShellVerticalPadding() {
+      const style = window.getComputedStyle(gridShell);
+      return parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    }
+
+    function renderDots(totalPages) {
+      dots.innerHTML = "";
+
+      const maxDots = 7;
+      let start = 0;
+      let end = totalPages;
+
+      if (totalPages > maxDots) {
+        start = Math.max(0, state.page - 3);
+        end = start + maxDots;
+
+        if (end > totalPages) {
+          end = totalPages;
+          start = end - maxDots;
+        }
+      }
+
+      for (let i = start; i < end; i++) {
+        const dot = document.createElement("span");
+        dot.className = "dot" + (i === state.page ? " active" : "");
+        dots.appendChild(dot);
+      }
+    }
+
+    function render() {
+      calculateLayout();
+
+      const filtered = getFilteredTools();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.perPage));
+
+      if (state.page >= totalPages) {
+        state.page = totalPages - 1;
+      }
+
+      const start = state.page * state.perPage;
+      const currentTools = filtered.slice(start, start + state.perPage);
+
+      toolCount.textContent = `${tools.length} tools`;
+
+      if (currentTools.length === 0) {
+        toolGrid.innerHTML = `
+          <div class="empty">
+            没有找到相关工具。<br />
+            试试换一个关键词。
+          </div>
+        `;
+      } else {
+        toolGrid.innerHTML = currentTools.map((tool) => {
+          return `
+            <a class="tool-card" href="${escapeHtml(tool.href)}" aria-label="${escapeHtml(tool.aria)}">
+              <div class="icon" aria-hidden="true">${tool.icon}</div>
+              <div class="tool-content">
+                <div class="tool-title">${escapeHtml(tool.title)}</div>
+                <div class="tool-desc">${escapeHtml(tool.desc)}</div>
+              </div>
+            </a>
+          `;
+        }).join("");
+      }
+
+      pageInfo.textContent = `第 ${state.page + 1} / ${totalPages} 页 · 每页 ${state.perPage} 个`;
+
+      prevBtn.disabled = state.page <= 0;
+      nextBtn.disabled = state.page >= totalPages - 1;
+
+      renderDots(totalPages);
+    }
+
+    function goPrev() {
+      if (state.page > 0) {
+        state.page--;
+        render();
+      }
+    }
+
+    function goNext() {
+      const totalPages = Math.max(1, Math.ceil(getFilteredTools().length / state.perPage));
+
+      if (state.page < totalPages - 1) {
+        state.page++;
+        render();
+      }
+    }
+
+    prevBtn.addEventListener("click", goPrev);
+    nextBtn.addEventListener("click", goNext);
+
+    searchInput.addEventListener("input", function () {
+      state.query = this.value;
+      state.page = 0;
+      render();
+    });
+
+    window.addEventListener("resize", function () {
+      render();
+    });
+
+    window.addEventListener("orientationchange", function () {
+      setTimeout(render, 120);
+    });
+
+    /*
+      手机左右滑动翻页。
+    */
+    let startX = 0;
+    let startY = 0;
+
+    gridShell.addEventListener("touchstart", function (event) {
+      const touch = event.changedTouches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+    }, { passive: true });
+
+    gridShell.addEventListener("touchend", function (event) {
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) {
+          goNext();
+        } else {
+          goPrev();
+        }
+      }
+    }, { passive: true });
+
+    /*
+      键盘左右键翻页，方便桌面端。
+    */
+    window.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft") {
+        goPrev();
+      }
+
+      if (event.key === "ArrowRight") {
+        goNext();
+      }
+    });
+
+    render();
+
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
         navigator.serviceWorker.register("./sw.js")
