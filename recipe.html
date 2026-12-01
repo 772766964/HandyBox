@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>我的菜谱</title>
+    <title>⭐⭐⭐⭐⭐</title>
     <meta name="theme-color" content="#f97316" />
     <style>
         :root {
@@ -12,15 +12,25 @@
             --card: #fff;
             --text: #1f2937;
             --muted: #6b7280;
+            --line: #fed7aa;
             --primary: #f97316;
             --primary2: #ea580c;
-            --line: #fed7aa;
             --danger: #dc2626;
             --ok: #16a34a;
             --blue: #2563eb;
             --shadow: 0 10px 30px rgba(0, 0, 0, .08);
             --radius: 18px;
             --fontScale: 1;
+            --navH: 68px;
+        }
+
+        :root.dark {
+            --bg: #111827;
+            --card: #1f2937;
+            --text: #f9fafb;
+            --muted: #9ca3af;
+            --line: #374151;
+            --shadow: 0 10px 30px rgba(0, 0, 0, .35);
         }
 
         @media(prefers-color-scheme:dark) {
@@ -34,18 +44,9 @@
             }
         }
 
-        :root.dark {
-            --bg: #111827;
-            --card: #1f2937;
-            --text: #f9fafb;
-            --muted: #9ca3af;
-            --line: #374151;
-            --shadow: 0 10px 30px rgba(0, 0, 0, .35);
-        }
-
         * {
             box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
@@ -60,21 +61,21 @@
         input,
         textarea,
         select {
-            font: inherit
+            font: inherit;
         }
 
         button {
             border: 0;
             border-radius: 999px;
-            padding: .68rem 1rem;
+            padding: .62rem .9rem;
             background: var(--primary);
-            color: white;
+            color: #fff;
             cursor: pointer;
             touch-action: manipulation;
         }
 
         button:hover {
-            background: var(--primary2)
+            background: var(--primary2);
         }
 
         button.secondary {
@@ -84,20 +85,20 @@
         }
 
         button.danger {
-            background: var(--danger)
+            background: var(--danger);
         }
 
         button.ok {
-            background: var(--ok)
+            background: var(--ok);
         }
 
         button.blue {
-            background: var(--blue)
+            background: var(--blue);
         }
 
         button.small {
-            padding: .42rem .72rem;
-            font-size: .9em;
+            padding: .36rem .62rem;
+            font-size: .86rem;
         }
 
         input,
@@ -107,86 +108,47 @@
             border: 1px solid var(--line);
             background: var(--card);
             color: var(--text);
-            border-radius: 12px;
-            padding: .72rem;
+            border-radius: 13px;
+            padding: .68rem;
             outline: none;
         }
 
         textarea {
             min-height: 110px;
-            resize: vertical;
             line-height: 1.6;
+            resize: vertical;
         }
 
         a {
             color: var(--primary);
-            text-decoration: none;
             font-weight: 700;
-        }
-
-        a:hover {
-            text-decoration: underline
+            text-decoration: none;
         }
 
         .app {
             min-height: 100svh;
-            width: 100%;
-            max-width: 1240px;
+            max-width: 760px;
             margin: 0 auto;
-            padding: max(12px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            padding: 12px 12px calc(var(--navH) + 18px + env(safe-area-inset-bottom));
         }
 
-        header {
-            width: 100%;
-            max-width: 1160px;
-            display: grid;
-            gap: 12px;
-            margin-bottom: 12px;
+        .page {
+            animation: fade .16s ease;
         }
 
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
+        @keyframes fade {
+            from {
+                opacity: .5;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
         }
 
-        h1 {
-            margin: 0;
-            font-size: 1.6rem;
-            display: flex;
-            align-items: center;
-            gap: .45rem;
-            white-space: nowrap;
-        }
-
-        .toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            justify-content: center;
-        }
-
-        .searchbar {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 8px;
-            align-items: center;
-        }
-
-        .shell {
-            width: 100%;
-            max-width: 1160px;
-            display: grid;
-            grid-template-columns: minmax(270px, 380px) 1fr;
-            gap: 14px;
-            align-items: start;
-        }
-
-        .panel {
+        .card {
             background: var(--card);
             border: 1px solid var(--line);
             border-radius: var(--radius);
@@ -194,111 +156,330 @@
             overflow: hidden;
         }
 
-        .panel-body {
-            padding: 14px
+        .pad {
+            padding: 14px;
         }
 
-        .list {
-            max-height: calc(100svh - 225px);
+        .muted {
+            color: var(--muted);
+            font-size: .9rem;
+            line-height: 1.6;
+        }
+
+        .top-cover {
+            height: 170px;
+            border-radius: 24px;
+            overflow: hidden;
+            position: relative;
+            background:
+                linear-gradient(135deg, rgba(249, 115, 22, .75), rgba(251, 146, 60, .2)),
+                url("") center/cover no-repeat;
+            box-shadow: var(--shadow);
+        }
+
+        .top-cover.has-bg {
+            background-size: cover;
+            background-position: center;
+        }
+
+        .profile-mini {
+            position: absolute;
+            left: 18px;
+            bottom: 16px;
+            right: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #fff;
+            text-shadow: 0 1px 10px rgba(0, 0, 0, .35);
+        }
+
+        .avatar {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(255, 255, 255, .9);
+            background: #fff3;
+            display: grid;
+            place-items: center;
+            font-size: 1.6rem;
+            flex: none;
+        }
+
+        .profile-name {
+            font-weight: 900;
+            font-size: 1.25rem;
+        }
+
+        .book-row {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
             overflow: auto;
+            padding-bottom: 2px;
+        }
+
+        .pill {
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--text);
+            border-radius: 999px;
+            padding: .45rem .8rem;
+            white-space: nowrap;
+            box-shadow: none;
+        }
+
+        .pill.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .tool-row {
+            margin-top: 10px;
+            display: grid;
+            grid-template-columns: auto auto 1fr;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .search-small {
+            padding: .56rem .7rem;
+            border-radius: 999px;
+        }
+
+        .kitchen-main {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: 92px 1fr;
+            gap: 10px;
+            align-items: start;
+        }
+
+        .cat-list {
+            position: sticky;
+            top: 8px;
+            max-height: calc(100svh - 300px);
+            overflow: auto;
+            display: grid;
+            gap: 6px;
             padding: 8px;
         }
 
-        .recipe-item {
-            width: 100%;
-            border: 1px solid var(--line);
-            border-radius: 15px;
-            padding: 12px;
-            margin-bottom: 8px;
+        .cat-btn {
             background: transparent;
             color: var(--text);
-            text-align: left;
+            border: 1px solid transparent;
+            border-radius: 14px;
+            padding: .58rem .4rem;
+            font-size: .9rem;
+        }
+
+        .cat-btn.active {
+            background: color-mix(in srgb, var(--primary) 16%, transparent);
+            border-color: var(--primary);
+            color: var(--primary);
+            font-weight: 800;
+        }
+
+        .dish-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .dish-card {
+            position: relative;
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            min-height: 112px;
+            display: grid;
+            grid-template-columns: 94px 1fr;
+            cursor: pointer;
+        }
+
+        .dish-img {
+            width: 94px;
+            height: 100%;
+            min-height: 112px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #fed7aa, #ffedd5);
+            display: grid;
+            place-items: center;
+            font-size: 1.8rem;
+        }
+
+        .dish-info {
+            padding: 12px 48px 12px 12px;
             display: grid;
             gap: 5px;
+            align-content: center;
         }
 
-        .recipe-item.active {
-            border-color: var(--primary);
-            background: color-mix(in srgb, var(--primary) 13%, transparent);
-        }
-
-        .recipe-title {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            font-weight: 800;
+        .dish-title {
+            font-weight: 900;
             font-size: 1.05rem;
         }
 
-        .meta {
-            color: var(--muted);
-            font-size: .9rem;
-            line-height: 1.5;
-        }
-
-        .tags {
+        .tag-row {
             display: flex;
             gap: 5px;
             flex-wrap: wrap;
         }
 
         .tag {
-            font-size: .78rem;
-            padding: .18rem .5rem;
-            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
             border: 1px solid var(--line);
             color: var(--muted);
+            border-radius: 999px;
+            padding: .14rem .48rem;
+            font-size: .76rem;
+            line-height: 1.4;
         }
 
-        .detail {
-            min-height: 480px
+        .add-dish {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            font-size: 1.25rem;
+            font-weight: 900;
         }
 
-        .hero {
+        .cart-float {
+            position: fixed;
+            left: 50%;
+            bottom: calc(var(--navH) + 12px + env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 20;
+            width: min(720px, calc(100vw - 24px));
+            background: rgba(31, 41, 55, .94);
+            color: #fff;
+            border-radius: 999px;
+            padding: 9px 10px 9px 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, .28);
+        }
+
+        .cart-float strong {
+            flex: 1;
+        }
+
+        .cart-float button {
+            padding: .45rem .72rem;
+            background: #fff;
+            color: #111827;
+        }
+
+        .cart-float button.ok {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            left: 50%;
+            bottom: 0;
+            transform: translateX(-50%);
+            z-index: 30;
+            width: min(760px, 100vw);
+            height: calc(var(--navH) + env(safe-area-inset-bottom));
+            padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+            background: color-mix(in srgb, var(--card) 94%, transparent);
+            backdrop-filter: blur(14px);
+            border-top: 1px solid var(--line);
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            color: var(--muted);
+            border-radius: 16px;
+            padding: .28rem .2rem;
+            display: grid;
+            place-items: center;
+            gap: 2px;
+            font-size: .78rem;
+        }
+
+        .nav-btn b {
+            font-size: 1.22rem;
+            line-height: 1;
+        }
+
+        .nav-btn.active {
+            color: var(--primary);
+            background: color-mix(in srgb, var(--primary) 12%, transparent);
+            font-weight: 800;
+        }
+
+        .page-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .page-head h2 {
+            margin: 0;
+            flex: 1;
+            font-size: 1.28rem;
+        }
+
+        .detail-hero {
             display: grid;
             gap: 10px;
-            border-bottom: 1px solid var(--line);
-            padding: 16px;
-            background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent);
+            margin-bottom: 12px;
         }
 
-        .hero h2 {
-            margin: 0;
-            font-size: 1.5rem;
+        .detail-title {
+            font-size: 1.55rem;
+            font-weight: 950;
         }
 
-        .actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+            gap: 9px;
+        }
+
+        .gallery img {
+            width: 100%;
+            height: 145px;
+            object-fit: cover;
+            border-radius: 16px;
+            border: 1px solid var(--line);
+            background: #0001;
         }
 
         .section {
-            padding: 14px 16px;
-            border-bottom: 1px solid var(--line);
-        }
-
-        .section:last-child {
-            border-bottom: 0
+            margin-top: 10px;
+            padding: 14px;
         }
 
         .section h3 {
             margin: 0 0 10px;
-            font-size: 1.1rem;
-        }
-
-        .serving-row {
-            display: grid;
-            grid-template-columns: auto 1fr auto auto;
-            gap: 8px;
-            align-items: center;
+            font-size: 1.08rem;
         }
 
         .check-line {
             display: grid;
             grid-template-columns: auto 1fr;
-            gap: 10px;
+            gap: 9px;
             align-items: start;
             padding: 7px 0;
             line-height: 1.55;
@@ -318,152 +499,36 @@
 
         .step {
             border: 1px solid var(--line);
-            border-radius: 14px;
+            border-radius: 15px;
             padding: 11px;
             margin-bottom: 10px;
             display: grid;
             grid-template-columns: auto 1fr;
             gap: 10px;
-            line-height: 1.6;
+            line-height: 1.65;
         }
 
         .step-index {
             width: 28px;
             height: 28px;
+            border-radius: 50%;
             display: grid;
             place-items: center;
-            border-radius: 50%;
             background: var(--primary);
             color: #fff;
-            font-weight: 700;
-            flex: none;
+            font-weight: 800;
         }
 
-        .step-text {
-            white-space: pre-wrap
-        }
-
-        .empty {
-            padding: 32px 18px;
-            text-align: center;
-            color: var(--muted);
-            line-height: 1.8;
-        }
-
-        dialog {
-            width: min(94vw, 780px);
-            max-height: 88svh;
-            border: 1px solid var(--line);
-            border-radius: 22px;
-            background: var(--card);
-            color: var(--text);
-            box-shadow: var(--shadow);
-            padding: 0;
-        }
-
-        dialog.wide {
-            width: min(96vw, 980px)
-        }
-
-        dialog::backdrop {
-            background: rgba(0, 0, 0, .45)
-        }
-
-        .modal-head {
-            position: sticky;
-            top: 0;
-            background: var(--card);
-            padding: 16px;
-            border-bottom: 1px solid var(--line);
+        .timer-row,
+        .action-row,
+        .row {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            z-index: 1;
-        }
-
-        .modal-head h2 {
-            margin: 0;
-            font-size: 1.2rem;
-        }
-
-        .modal-body {
-            padding: 16px;
-            display: grid;
-            gap: 12px;
-            overflow: auto;
-        }
-
-        .modal-foot {
-            position: sticky;
-            bottom: 0;
-            background: var(--card);
-            padding: 14px 16px;
-            border-top: 1px solid var(--line);
-            display: flex;
+            flex-wrap: wrap;
             gap: 8px;
-            justify-content: flex-end;
-            flex-wrap: wrap;
+            align-items: center;
         }
 
-        .grid2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-
-        .grid3 {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 10px;
-        }
-
-        label span.label {
-            display: block;
-            margin-bottom: 6px;
-            color: var(--muted);
-            font-size: .9rem;
-        }
-
-        .hint {
-            color: var(--muted);
-            font-size: .9rem;
-            line-height: 1.6;
-        }
-
-        .gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-            gap: 10px;
-        }
-
-        .photo {
-            position: relative;
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            overflow: hidden;
-            background: #0001;
-        }
-
-        .photo img {
-            width: 100%;
-            height: 120px;
-            object-fit: cover;
-            display: block;
-        }
-
-        .photo button {
-            position: absolute;
-            top: 6px;
-            right: 6px;
-            padding: .28rem .5rem;
-            background: rgba(220, 38, 38, .88);
-        }
-
-        .timerBtns {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
+        .timer-row {
             margin-top: 8px;
         }
 
@@ -479,636 +544,432 @@
             background: var(--danger);
         }
 
-        .nutri {
+        .list {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
+            gap: 10px;
         }
 
-        .nutri div {
+        .item {
             border: 1px solid var(--line);
-            border-radius: 14px;
-            padding: 10px;
-            text-align: center;
-        }
-
-        .nutri b {
-            display: block;
-            font-size: 1.15rem;
-            color: var(--primary);
-        }
-
-        .log-item,
-        .inv-item,
-        .week-cell,
-        .recommend-item {
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            padding: 10px;
+            background: var(--card);
+            border-radius: 16px;
+            padding: 12px;
             display: grid;
             gap: 6px;
+            box-shadow: var(--shadow);
         }
 
-        .week-grid {
-            display: grid;
-            grid-template-columns: 110px repeat(3, 1fr);
-            gap: 8px;
-        }
-
-        .week-head {
-            font-weight: 800;
-            text-align: center;
-        }
-
-        .wheel-wrap {
-            display: grid;
-            place-items: center;
-            gap: 14px;
-        }
-
-        .wheel {
-            width: 230px;
-            height: 230px;
-            border-radius: 50%;
-            border: 12px solid var(--primary);
-            display: grid;
-            place-items: center;
-            text-align: center;
-            padding: 20px;
+        .item-title {
             font-weight: 900;
-            background:
-                conic-gradient(#fed7aa 0 20%, #ffedd5 20% 40%, #fdba74 40% 60%, #fed7aa 60% 80%, #ffedd5 80% 100%);
-            transition: transform 1.5s cubic-bezier(.15, .8, .2, 1);
+            font-size: 1.04rem;
         }
 
-        .cook-card {
+        .empty {
             text-align: center;
-            display: grid;
-            gap: 18px;
-            padding: 18px;
-        }
-
-        .cook-step {
-            font-size: 1.35rem;
+            color: var(--muted);
+            padding: 34px 16px;
             line-height: 1.8;
-            min-height: 160px;
-            display: grid;
-            place-items: center;
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            padding: 20px;
         }
 
-        @media(orientation:portrait), (max-width:780px) {
-            .shell {
-                grid-template-columns: 1fr
+        dialog {
+            width: min(94vw, 760px);
+            max-height: 88svh;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            background: var(--card);
+            color: var(--text);
+            box-shadow: var(--shadow);
+            padding: 0;
+        }
+
+        dialog::backdrop {
+            background: rgba(0, 0, 0, .45);
+        }
+
+        .modal-head,
+        .modal-foot {
+            position: sticky;
+            background: var(--card);
+            z-index: 2;
+            padding: 14px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .modal-head {
+            top: 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .modal-foot {
+            bottom: 0;
+            border-top: 1px solid var(--line);
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .modal-head h3 {
+            margin: 0;
+            flex: 1;
+        }
+
+        .modal-body {
+            padding: 14px;
+            display: grid;
+            gap: 12px;
+            overflow: auto;
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .grid3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        label .label {
+            display: block;
+            color: var(--muted);
+            margin-bottom: 6px;
+            font-size: .9rem;
+        }
+
+        .edit-img {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+        }
+
+        .edit-img img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .edit-img button {
+            position: absolute;
+            right: 6px;
+            top: 6px;
+            padding: .25rem .5rem;
+        }
+
+        .profile-card {
+            text-align: center;
+            padding: 20px 14px;
+        }
+
+        .profile-card .avatar {
+            margin: 0 auto 10px;
+            width: 82px;
+            height: 82px;
+            color: var(--primary);
+            text-shadow: none;
+            border-color: var(--line);
+        }
+
+        .shopping-text {
+            white-space: pre-wrap;
+            background: color-mix(in srgb, var(--primary) 7%, transparent);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 12px;
+            line-height: 1.65;
+        }
+
+        @media (orientation: landscape) and (max-height: 540px) {
+            .app {
+                max-width: 980px;
+                padding-top: 8px;
             }
 
-            .list {
-                max-height: 34svh
+            .top-cover {
+                height: 105px;
             }
 
-            .topbar {
-                align-items: flex-start;
-                flex-direction: column
+            .avatar {
+                width: 48px;
+                height: 48px;
             }
 
-            .searchbar {
-                grid-template-columns: 1fr
+            .book-row,
+            .tool-row {
+                margin-top: 8px;
+            }
+
+            .kitchen-main {
+                grid-template-columns: 112px 1fr;
+            }
+
+            .dish-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .cat-list {
+                max-height: calc(100svh - 205px);
+            }
+        }
+
+        @media (max-width: 430px) {
+            .app {
+                padding-left: 10px;
+                padding-right: 10px;
+            }
+
+            .top-cover {
+                height: 158px;
+            }
+
+            .tool-row {
+                grid-template-columns: auto auto 1fr;
+            }
+
+            .kitchen-main {
+                grid-template-columns: 84px 1fr;
+                gap: 8px;
+            }
+
+            .dish-card {
+                grid-template-columns: 82px 1fr;
+            }
+
+            .dish-img {
+                width: 82px;
+            }
+
+            .dish-info {
+                padding-right: 44px;
             }
 
             .grid2,
             .grid3 {
-                grid-template-columns: 1fr
-            }
-
-            .serving-row {
-                grid-template-columns: auto 1fr auto
-            }
-
-            .serving-row button:last-child {
-                grid-column: 1/-1
-            }
-
-            .nutri {
-                grid-template-columns: 1fr 1fr
-            }
-
-            .week-grid {
-                grid-template-columns: 1fr
-            }
-
-            .week-head {
-                display: none
-            }
-        }
-
-        @media(orientation:landscape) and (max-height:540px) {
-            .app {
-                padding-top: 8px
-            }
-
-            header {
-                margin-bottom: 8px
-            }
-
-            h1 {
-                font-size: 1.25rem
-            }
-
-            .toolbar button,
-            .searchbar button {
-                padding: .5rem .75rem
-            }
-
-            .list {
-                max-height: calc(100svh - 155px)
-            }
-
-            .detail {
-                max-height: calc(100svh - 155px);
-                overflow: auto
+                grid-template-columns: 1fr;
             }
         }
     </style>
 </head>
 
 <body>
-    <div class="app">
-        <header>
-            <div class="topbar">
-                <h1>🍳 我的菜谱</h1>
-                <div class="toolbar">
-                    <button id="btnAdd">新增</button>
-                    <button class="secondary" id="btnWheel">随机转盘</button>
-                    <button class="secondary" id="btnWeek">周菜单</button>
-                    <button class="secondary" id="btnInventory">库存</button>
-                    <button class="secondary" id="btnExport">导出</button>
-                    <button class="secondary" id="btnImport">导入</button>
-                    <button class="secondary" id="btnSettings">设置</button>
-                </div>
-            </div>
-            <div class="searchbar">
-                <input id="search" placeholder="模糊搜索：菜名、别名、标签、食材。例如：辣椒鸡 也可能找到 辣子鸡" />
-                <button class="secondary" id="btnClearSearch">清空</button>
-            </div>
-        </header>
+    <main class="app" id="app"></main>
 
-        <main class="shell">
-            <aside class="panel">
-                <div class="panel-body">
-                    <select id="filter">
-                        <option value="all">全部菜谱</option>
-                        <option value="fav">只看收藏</option>
-                        <option value="quick">快手菜，30 分钟以内</option>
-                        <option value="stock">根据库存可做 / 接近可做</option>
-                    </select>
-                </div>
-                <div class="list" id="list"></div>
-            </aside>
+    <nav class="bottom-nav" id="bottomNav"></nav>
+    <div id="cartFloat"></div>
 
-            <section class="panel detail" id="detail"></section>
-        </main>
-    </div>
-
-    <input hidden type="file" id="fileImport" accept="application/json,.json" />
-
-    <dialog id="editDialog" class="wide">
-        <form method="dialog" id="editForm">
-            <div class="modal-head">
-                <h2 id="editTitle">编辑菜谱</h2>
-                <button type="button" class="secondary small" onclick="closeDialog(editDialog)">关闭</button>
-            </div>
-            <div class="modal-body">
-                <input type="hidden" id="rid" />
-                <label>
-                    <span class="label">菜名</span>
-                    <input id="name" required placeholder="例如：辣子鸡 / 黑椒酱 / 番茄炒蛋" />
-                </label>
-
-                <div class="grid3">
-                    <label>
-                        <span class="label">分类</span>
-                        <input id="category" placeholder="主菜 / 酱料 / 早餐 / 汤" />
-                    </label>
-                    <label>
-                        <span class="label">菜系 / 风格</span>
-                        <input id="cuisine" placeholder="川菜 / 粤菜 / 西餐 / 家常" />
-                    </label>
-                    <label>
-                        <span class="label">难度</span>
-                        <select id="difficulty">
-                            <option value="简单">简单</option>
-                            <option value="普通">普通</option>
-                            <option value="稍难">稍难</option>
-                        </select>
-                    </label>
-                </div>
-
-                <div class="grid2">
-                    <label>
-                        <span class="label">标签，用逗号分隔</span>
-                        <input id="tags" placeholder="快手, 下饭, 少油, 辣" />
-                    </label>
-                    <label>
-                        <span class="label">别名 / 关键词，用逗号分隔，用于搜索和自动链接</span>
-                        <input id="aliases" placeholder="辣椒鸡, 辣鸡, 黑胡椒汁" />
-                    </label>
-                </div>
-
-                <div class="grid3">
-                    <label>
-                        <span class="label">预计时间，分钟</span>
-                        <input id="time" type="number" min="0" placeholder="20" />
-                    </label>
-                    <label>
-                        <span class="label">默认人数 / 份数</span>
-                        <input id="servings" type="number" min="1" value="2" />
-                    </label>
-                    <label>
-                        <span class="label">收藏</span>
-                        <select id="favorite">
-                            <option value="0">否</option>
-                            <option value="1">是</option>
-                        </select>
-                    </label>
-                </div>
-
-                <label>
-                    <span class="label">食材，每行一种。建议写成「数量 单位 名称」方便缩放和营养估算</span>
-                    <textarea id="ingredients" placeholder="500 克 鸡腿肉&#10;30 克 干辣椒&#10;10 克 花椒&#10;15 ml 生抽"></textarea>
-                </label>
-
-                <label>
-                    <span class="label">步骤，每行一步。步骤中出现 15分钟 / 5分 / 30秒 会自动生成计时器</span>
-                    <textarea id="steps" placeholder="鸡肉切块，加生抽腌 15分钟。&#10;中火炸 8分钟，捞出。&#10;下辣椒花椒炒香 1分钟。"></textarea>
-                </label>
-
-                <label>
-                    <span class="label">备注 / 小技巧。支持 [[菜名]] 内部链接，也支持 [文字](https://example.com)</span>
-                    <textarea id="notes" placeholder="例如：可以搭配 [[黑椒酱]]。失败点：油温不能太低。"></textarea>
-                </label>
-
-                <div class="grid2">
-                    <label>
-                        <span class="label">手动热量 kcal / 每份，可留空使用估算</span>
-                        <input id="kcal" type="number" min="0" />
-                    </label>
-                    <label>
-                        <span class="label">手动蛋白质 g / 每份</span>
-                        <input id="protein" type="number" min="0" step="0.1" />
-                    </label>
-                </div>
-                <div class="grid2">
-                    <label>
-                        <span class="label">手动脂肪 g / 每份</span>
-                        <input id="fat" type="number" min="0" step="0.1" />
-                    </label>
-                    <label>
-                        <span class="label">手动碳水 g / 每份</span>
-                        <input id="carbs" type="number" min="0" step="0.1" />
-                    </label>
-                </div>
-
-                <div class="hint">
-                    图片请在菜谱详情页添加。这样可以分别给整道菜添加多个成品图，也可以给每一步添加多个步骤图。
-                </div>
-            </div>
-            <div class="modal-foot">
-                <button type="button" class="secondary" onclick="closeDialog(editDialog)">取消</button>
-                <button type="submit" class="ok">保存</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog id="settingsDialog">
+    <dialog id="editDialog">
         <div class="modal-head">
-            <h2>设置</h2>
-            <button class="secondary small" onclick="closeDialog(settingsDialog)">关闭</button>
+            <h3 id="editTitle">添加菜品</h3>
+            <button class="secondary small" onclick="closeDialog(editDialog)">关闭</button>
         </div>
         <div class="modal-body">
-            <label>
-                <span class="label">主题</span>
-                <select id="theme">
-                    <option value="auto">跟随系统</option>
-                    <option value="light">浅色</option>
-                    <option value="dark">深色</option>
-                </select>
-            </label>
-            <label>
-                <span class="label">字体大小</span>
-                <input id="fontScale" type="range" min="0.9" max="1.25" step="0.05" />
-            </label>
-            <label class="check-line">
-                <input id="wakeLock" type="checkbox" />
-                <span>做菜模式尝试保持屏幕常亮，需浏览器支持</span>
-            </label>
-            <div class="hint">
-                数据保存在当前设备浏览器本地。换手机请先导出 JSON 备份，再在新手机导入。
-            </div>
-        </div>
-        <div class="modal-foot">
-            <button class="ok" id="btnSaveSettings">保存设置</button>
-        </div>
-    </dialog>
+            <input type="hidden" id="editId" />
 
-    <dialog id="importDialog">
-        <div class="modal-head">
-            <h2>导入备份</h2>
-            <button class="secondary small" onclick="closeDialog(importDialog)">关闭</button>
-        </div>
-        <div class="modal-body">
             <label>
-                <span class="label">导入方式</span>
-                <select id="importMode">
-                    <option value="merge">合并导入，保留现有数据</option>
-                    <option value="replace">覆盖导入，清空现有数据</option>
-                </select>
+                <span class="label">菜名</span>
+                <input id="editName" placeholder="例如：番茄炒蛋" />
             </label>
-            <label>
-                <span class="label">备份 JSON 内容</span>
-                <textarea id="importText" placeholder="选择 JSON 文件后会自动填入，也可以手动粘贴"></textarea>
-            </label>
-        </div>
-        <div class="modal-foot">
-            <button class="secondary" onclick="document.getElementById('fileImport').click()">选择文件</button>
-            <button class="ok" id="btnDoImport">确认导入</button>
-        </div>
-    </dialog>
 
-    <dialog id="shoppingDialog">
-        <div class="modal-head">
-            <h2>采购清单</h2>
-            <button class="secondary small" onclick="closeDialog(shoppingDialog)">关闭</button>
-        </div>
-        <div class="modal-body">
-            <textarea id="shoppingText"></textarea>
-            <div class="hint">可以复制到微信、备忘录或待办事项。</div>
-        </div>
-        <div class="modal-foot">
-            <button class="ok" id="btnCopyShopping">复制</button>
-        </div>
-    </dialog>
-
-    <dialog id="cookDialog">
-        <div class="modal-head">
-            <h2 id="cookTitle">做菜模式</h2>
-            <button class="secondary small" id="btnCloseCook">关闭</button>
-        </div>
-        <div class="cook-card">
-            <div class="hint" id="cookProgress"></div>
-            <div class="cook-step" id="cookStep"></div>
-            <div id="cookTimers" class="timerBtns"></div>
-            <div class="toolbar">
-                <button class="secondary" id="btnPrevStep">上一步</button>
-                <button class="ok" id="btnNextStep">下一步</button>
-            </div>
-        </div>
-    </dialog>
-
-    <dialog id="logDialog">
-        <div class="modal-head">
-            <h2>失败记录 / 复盘留言</h2>
-            <button class="secondary small" onclick="closeDialog(logDialog)">关闭</button>
-        </div>
-        <div class="modal-body">
-            <label>
-                <span class="label">这次哪里失败了？下次怎么改？</span>
-                <textarea id="logText" placeholder="例如：鸡肉炸太久变干；下次油温高一点，时间缩短到 6 分钟。"></textarea>
-            </label>
-        </div>
-        <div class="modal-foot">
-            <button class="ok" id="btnSaveLog">保存记录</button>
-        </div>
-    </dialog>
-
-    <dialog id="inventoryDialog" class="wide">
-        <div class="modal-head">
-            <h2>库存管理 / 冰箱有什么</h2>
-            <button class="secondary small" onclick="closeDialog(inventoryDialog)">关闭</button>
-        </div>
-        <div class="modal-body">
             <div class="grid3">
-                <input id="invName" placeholder="食材名，例如：鸡蛋" />
-                <input id="invQty" placeholder="数量，例如：6个 / 300克" />
-                <input id="invExpire" type="date" />
+                <label>
+                    <span class="label">分类</span>
+                    <input id="editCategory" placeholder="家常菜 / 早餐 / 酱料" />
+                </label>
+                <label>
+                    <span class="label">时间，分钟</span>
+                    <input id="editTime" type="number" min="0" placeholder="15" />
+                </label>
+                <label>
+                    <span class="label">难度</span>
+                    <select id="editDifficulty">
+                        <option>简单</option>
+                        <option>普通</option>
+                        <option>稍难</option>
+                    </select>
+                </label>
             </div>
-            <textarea id="invNote" placeholder="备注，例如：冷冻 / 已开封 / 尽快吃"></textarea>
-            <div class="toolbar">
-                <button class="ok" id="btnAddInv">添加库存</button>
-                <button class="secondary" id="btnRecommendByInv">根据库存推荐菜</button>
-            </div>
-            <h3>当前库存</h3>
-            <div id="inventoryList" style="display:grid;gap:8px"></div>
-            <h3>推荐菜</h3>
-            <div id="recommendList" style="display:grid;gap:8px"></div>
-        </div>
-    </dialog>
 
-    <dialog id="weekDialog" class="wide">
-        <div class="modal-head">
-            <h2>周菜单</h2>
-            <button class="secondary small" onclick="closeDialog(weekDialog)">关闭</button>
-        </div>
-        <div class="modal-body">
-            <div class="toolbar">
-                <button class="secondary" id="btnPrevWeek">上一周</button>
-                <button class="secondary" id="btnThisWeek">本周</button>
-                <button class="secondary" id="btnNextWeek">下一周</button>
-                <button class="ok" id="btnSaveWeek">保存周菜单</button>
-            </div>
-            <div class="hint" id="weekTitle"></div>
-            <div id="weekGrid" class="week-grid"></div>
-        </div>
-    </dialog>
-
-    <dialog id="wheelDialog">
-        <div class="modal-head">
-            <h2>随机转盘</h2>
-            <button class="secondary small" onclick="closeDialog(wheelDialog)">关闭</button>
-        </div>
-        <div class="modal-body">
             <div class="grid2">
                 <label>
-                    <span class="label">随机范围</span>
-                    <select id="wheelType"></select>
+                    <span class="label">标签，逗号分隔</span>
+                    <input id="editTags" placeholder="快手, 下饭, 少油" />
                 </label>
                 <label>
-                    <span class="label">范围值</span>
-                    <select id="wheelValue"></select>
+                    <span class="label">别名 / 搜索词，逗号分隔</span>
+                    <input id="editAliases" placeholder="西红柿炒鸡蛋" />
                 </label>
             </div>
-            <div class="wheel-wrap">
-                <div class="wheel" id="wheel">今天吃什么？</div>
-                <button class="ok" id="btnSpin">开始随机</button>
-                <button class="secondary" id="btnOpenWheelResult">打开结果</button>
-            </div>
+
+            <label>
+                <span class="label">默认人数 / 份数</span>
+                <input id="editServings" type="number" min="1" value="2" />
+            </label>
+
+            <label>
+                <span class="label">食材，每行一种</span>
+                <textarea id="editIngredients" placeholder="2 个 鸡蛋&#10;2 个 番茄&#10;10 ml 油"></textarea>
+            </label>
+
+            <label>
+                <span class="label">步骤，每行一步。支持识别：15分钟、5分、30秒、10min、2h</span>
+                <textarea id="editSteps" placeholder="鸡蛋打散。&#10;番茄炒 3min 出汁。&#10;倒回鸡蛋翻炒 1分钟。"></textarea>
+            </label>
+
+            <label>
+                <span class="label">备注</span>
+                <textarea id="editNotes" placeholder="小技巧、失败点、替代食材等"></textarea>
+            </label>
+
+            <label>
+                <span class="label">菜品图片，只有编辑时显示添加入口；详情页只展示已有图片</span>
+                <input id="editImageInput" type="file" accept="image/*" multiple />
+            </label>
+
+            <div class="gallery" id="editImages"></div>
+        </div>
+        <div class="modal-foot">
+            <button class="secondary" onclick="closeDialog(editDialog)">取消</button>
+            <button class="ok" onclick="saveRecipeFromEdit()">保存</button>
         </div>
     </dialog>
 
+    <dialog id="cartDialog">
+        <div class="modal-head">
+            <h3>购物车</h3>
+            <button class="secondary small" onclick="closeDialog(cartDialog)">关闭</button>
+        </div>
+        <div class="modal-body" id="cartDialogBody"></div>
+        <div class="modal-foot">
+            <button class="secondary" onclick="randomAddToCart()">随机点菜</button>
+            <button class="danger" onclick="clearCart()">清空</button>
+            <button class="ok" onclick="createOrder()">下单</button>
+        </div>
+    </dialog>
+
+    <dialog id="textDialog">
+        <div class="modal-head">
+            <h3 id="textDialogTitle">内容</h3>
+            <button class="secondary small" onclick="closeDialog(textDialog)">关闭</button>
+        </div>
+        <div class="modal-body" id="textDialogBody"></div>
+        <div class="modal-foot" id="textDialogFoot"></div>
+    </dialog>
+
+    <input hidden id="importFile" type="file" accept="application/json,.json" />
+
     <script>
-        const STORE_KEY = "personal_recipe_book_big_v2";
-        const SETTING_KEY = "personal_recipe_settings_big_v2";
+        const STORE_KEY = "simple_kitchen_app_v1";
 
-        let recipes = [];
-        let inventory = [];
-        let weekPlan = {};
-        let selectedId = null;
-        let servingNow = 2;
-        let weekStart = startOfWeek(new Date());
-        let wheelResultId = null;
+        const $ = id => document.getElementById(id);
 
-        let settings = {
-            theme: "auto",
-            fontScale: 1,
-            wakeLock: false
+        let state = {
+            page: "kitchen",
+            detailId: null,
+            orderId: null,
+            category: "全部",
+            search: "",
+            currentBook: "我的菜谱"
         };
 
-        let cookIndex = 0;
-        let wakeLockObj = null;
+        let data = {
+            recipes: [],
+            cart: [],
+            orders: [],
+            inventory: [],
+            profile: {
+                name: "我的厨房",
+                sign: "今天也要好好吃饭",
+                avatar: "",
+                bg: ""
+            },
+            settings: {
+                theme: "auto",
+                fontScale: 1
+            }
+        };
 
-        const timerStates = {};
-        const $ = id => document.getElementById(id);
+        let editImagesCache = [];
+        let timerStates = {};
 
         function uid() {
             return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
         }
+
         function esc(str = "") {
             return String(str).replace(/[&<>"']/g, s => ({
-                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
             }[s]));
         }
+
         function lines(str = "") {
             return String(str).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
         }
-        function splitWords(str = "") {
+
+        function words(str = "") {
             return String(str).split(/[,，、]/).map(s => s.trim()).filter(Boolean);
         }
+
         function save() {
-            localStorage.setItem(STORE_KEY, JSON.stringify({recipes, inventory, weekPlan}));
+            localStorage.setItem(STORE_KEY, JSON.stringify(data));
         }
-        function saveSettings() {
-            localStorage.setItem(SETTING_KEY, JSON.stringify(settings));
-            applySettings();
-        }
+
         function load() {
             try {
                 const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-                if (Array.isArray(raw)) recipes = raw;
-                else {
-                    recipes = raw.recipes || [];
-                    inventory = raw.inventory || [];
-                    weekPlan = raw.weekPlan || {};
-                }
-            } catch {
-                recipes = [];
-            }
-
-            try {
-                settings = Object.assign(settings, JSON.parse(localStorage.getItem(SETTING_KEY) || "{}"));
+                data = Object.assign(data, raw);
+                data.profile = Object.assign({
+                    name: "我的厨房",
+                    sign: "今天也要好好吃饭",
+                    avatar: "",
+                    bg: ""
+                }, data.profile || {});
+                data.settings = Object.assign({
+                    theme: "auto",
+                    fontScale: 1
+                }, data.settings || {});
+                data.recipes ||= [];
+                data.cart ||= [];
+                data.orders ||= [];
+                data.inventory ||= [];
             } catch { }
 
-            if (!recipes.length) {
-                recipes = sampleRecipes();
-                inventory = sampleInventory();
+            if (!data.recipes.length) {
+                data.recipes = sampleRecipes();
+                data.inventory = sampleInventory();
                 save();
             }
 
-            selectedId = recipes[0]?.id || null;
-            servingNow = getSelected()?.servings || 2;
             applySettings();
         }
-        function applySettings() {
-            document.documentElement.classList.remove("auto", "dark");
-            if (settings.theme === "dark") document.documentElement.classList.add("dark");
-            else if (settings.theme === "auto") document.documentElement.classList.add("auto");
-            document.documentElement.style.setProperty("--fontScale", settings.fontScale || 1);
 
-            if ($("theme")) {
-                $("theme").value = settings.theme;
-                $("fontScale").value = settings.fontScale;
-                $("wakeLock").checked = !!settings.wakeLock;
-            }
+        function applySettings() {
+            document.documentElement.classList.remove("dark", "auto");
+            if (data.settings.theme === "dark") document.documentElement.classList.add("dark");
+            if (data.settings.theme === "auto") document.documentElement.classList.add("auto");
+            document.documentElement.style.setProperty("--fontScale", data.settings.fontScale || 1);
         }
 
         function sampleRecipes() {
-            const a = uid(), b = uid(), c = uid();
             return [
                 {
-                    id: a,
-                    name: "辣子鸡",
-                    category: "主菜",
-                    cuisine: "川菜",
-                    aliases: ["辣椒鸡", "辣鸡", "干辣椒鸡"],
-                    tags: ["下饭", "辣", "复做"],
-                    favorite: true,
-                    time: 35,
-                    servings: 2,
-                    difficulty: "普通",
-                    ingredients:
-                        `500 克 鸡腿肉
-30 克 干辣椒
-10 克 花椒
-15 ml 生抽
-10 克 淀粉
-5 克 盐
-300 ml 油`,
-                    steps:
-                        `鸡腿肉切小块，加盐、生抽、淀粉腌 15分钟。
-油温升高后下鸡块，中火炸 8分钟。
-升高油温复炸 1分钟，捞出控油。
-锅留底油，下花椒和干辣椒炒 1分钟。
-倒回鸡块翻炒，加少许盐，出锅。`,
-                    notes: "如果怕太辣，可以减少干辣椒。可以搭配 [[黑椒酱]] 做另一种风味。",
-                    images: [],
-                    stepImages: {},
-                    logs: [],
-                    nutritionManual: null,
-                    updatedAt: Date.now()
-                },
-                {
-                    id: b,
-                    name: "黑椒酱",
-                    category: "酱料",
-                    cuisine: "西餐",
-                    aliases: ["黑胡椒酱", "黑椒汁"],
-                    tags: ["万能酱", "牛排", "拌饭"],
-                    favorite: false,
-                    time: 20,
-                    servings: 4,
-                    difficulty: "简单",
-                    ingredients:
-                        `20 克 黑胡椒
-30 克 洋葱
-20 克 黄油
-15 ml 生抽
-10 ml 蚝油
-5 克 糖
-100 ml 水`,
-                    steps:
-                        `洋葱切碎。
-小火融化黄油，炒洋葱 3分钟。
-加入黑胡椒炒香 1分钟。
-加入生抽、蚝油、糖和水，小火煮 8分钟。
-浓稠后关火。`,
-                    notes: "适合牛排、鸡腿、土豆泥。也可以在 [[辣子鸡]] 里少量加入。",
-                    images: [],
-                    stepImages: {},
-                    logs: [],
-                    nutritionManual: null,
-                    updatedAt: Date.now()
-                },
-                {
-                    id: c,
+                    id: uid(),
                     name: "番茄炒蛋",
                     category: "家常菜",
-                    cuisine: "家常",
-                    aliases: ["西红柿炒鸡蛋"],
-                    tags: ["快手", "下饭", "新手友好"],
-                    favorite: true,
                     time: 15,
-                    servings: 2,
                     difficulty: "简单",
+                    servings: 2,
+                    tags: ["快手", "下饭", "新手"],
+                    aliases: ["西红柿炒鸡蛋"],
+                    favorite: true,
                     ingredients:
                         `2 个 鸡蛋
 2 个 番茄
@@ -1120,494 +981,547 @@
                         `鸡蛋打散，加一点盐。
 番茄切块。
 热锅下油，倒入鸡蛋炒 1分钟 后盛出。
-锅里补一点油，倒入番茄炒 3分钟 出汁。
+锅里补一点油，倒入番茄炒 3min 出汁。
 倒回鸡蛋，加盐和少量糖调味。
 撒葱花，翻匀出锅。`,
                     notes: "番茄不够出汁时，可以加 1-2 勺水。",
                     images: [],
-                    stepImages: {},
                     logs: [],
-                    nutritionManual: null,
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "辣子鸡",
+                    category: "肉类",
+                    time: 35,
+                    difficulty: "普通",
+                    servings: 2,
+                    tags: ["下饭", "辣"],
+                    aliases: ["辣椒鸡", "干辣椒鸡"],
+                    favorite: false,
+                    ingredients:
+                        `500 克 鸡腿肉
+30 克 干辣椒
+10 克 花椒
+15 ml 生抽
+10 克 淀粉
+5 克 盐
+300 ml 油`,
+                    steps:
+                        `鸡腿肉切小块，加盐、生抽、淀粉腌 15分钟。
+油温升高后下鸡块，中火炸 8min。
+升高油温复炸 1分钟，捞出控油。
+锅留底油，下花椒和干辣椒炒 60秒。
+倒回鸡块翻炒，加少许盐，出锅。`,
+                    notes: "怕辣可以减少干辣椒。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "黑椒酱",
+                    category: "酱料",
+                    time: 20,
+                    difficulty: "简单",
+                    servings: 4,
+                    tags: ["万能酱", "拌饭"],
+                    aliases: ["黑胡椒酱", "黑椒汁"],
+                    favorite: false,
+                    ingredients:
+                        `20 克 黑胡椒
+30 克 洋葱
+20 克 黄油
+15 ml 生抽
+10 ml 蚝油
+5 克 糖
+100 ml 水`,
+                    steps:
+                        `洋葱切碎。
+小火融化黄油，炒洋葱 3min。
+加入黑胡椒炒香 1分钟。
+加入生抽、蚝油、糖和水，小火煮 8分钟。
+浓稠后关火。`,
+                    notes: "适合牛排、鸡腿、土豆泥。",
+                    images: [],
+                    logs: [],
                     updatedAt: Date.now()
                 }
             ];
         }
+
         function sampleInventory() {
             return [
-                {id: uid(), name: "鸡蛋", qty: "6个", expire: "", note: "冷藏"},
-                {id: uid(), name: "番茄", qty: "2个", expire: "", note: "尽快吃"},
-                {id: uid(), name: "鸡腿肉", qty: "500克", expire: "", note: "冷冻"}
+                { id: uid(), name: "鸡蛋", qty: "6个", expire: "", note: "冷藏", category: "蛋奶" },
+                { id: uid(), name: "番茄", qty: "2个", expire: "", note: "尽快吃", category: "蔬菜" },
+                { id: uid(), name: "鸡腿肉", qty: "500克", expire: "", note: "冷冻", category: "肉类" }
             ];
         }
-        function getSelected() {
-            return recipes.find(r => r.id === selectedId);
+
+        function setPage(page) {
+            state.page = page;
+            state.detailId = null;
+            state.orderId = null;
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function openDetail(id) {
+            state.page = "detail";
+            state.detailId = id;
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function openOrderDetail(id) {
+            state.page = "orderDetail";
+            state.orderId = id;
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         function render() {
-            renderList();
-            renderDetail();
+            renderNav();
+            renderCartFloat();
+
+            if (state.page === "kitchen") renderKitchen();
+            else if (state.page === "detail") renderRecipeDetail();
+            else if (state.page === "orders") renderOrders();
+            else if (state.page === "orderDetail") renderOrderDetail();
+            else if (state.page === "inventory") renderInventoryPage();
+            else if (state.page === "mine") renderMine();
         }
-        function recipeText(r) {
-            return [
-                r.name, r.category, r.cuisine, r.difficulty,
-                ...(r.aliases || []), ...(r.tags || []),
-                r.ingredients, r.steps, r.notes
-            ].join(" ").toLowerCase();
+
+        function renderNav() {
+            const navs = [
+                ["kitchen", "🍳", "厨房"],
+                ["orders", "🧾", "订单"],
+                ["inventory", "🥬", "库存"],
+                ["mine", "👤", "我的"]
+            ];
+
+            $("bottomNav").innerHTML = navs.map(n => `
+                <button class="nav-btn ${state.page === n[0] ? "active" : ""}" onclick="setPage('${n[0]}')">
+                    <b>${n[1]}</b>
+                    <span>${n[2]}</span>
+                </button>
+            `).join("");
         }
-        function matchRecipe(r) {
-            const filter = $("filter").value;
-            if (filter === "fav" && !r.favorite) return false;
-            if (filter === "quick" && Number(r.time || 9999) > 30) return false;
-            if (filter === "stock" && inventoryScore(r).score <= 0) return false;
 
-            const q = $("search").value.trim().toLowerCase();
-            if (!q) return true;
-
-            const text = recipeText(r);
-            if (text.includes(q)) return true;
-
-            const candidates = [
-                r.name,
-                r.category,
-                r.cuisine,
-                ...(r.aliases || []),
-                ...(r.tags || [])
-            ].filter(Boolean);
-
-            for (const c of candidates) {
-                const s = fuzzyScore(q, String(c).toLowerCase());
-                if (s >= 0.55) return true;
-            }
-
-            const ingredientNames = lines(r.ingredients).map(extractIngredientName);
-            for (const n of ingredientNames) {
-                if (fuzzyScore(q, n.toLowerCase()) >= 0.55) return true;
-            }
-
-            return false;
-        }
-        function fuzzyScore(q, t) {
-            if (!q || !t) return 0;
-            if (t.includes(q) || q.includes(t)) return 1;
-
-            const qChars = [...new Set([...q])];
-            let hit = 0;
-            for (const ch of qChars) {
-                if (t.includes(ch)) hit++;
-            }
-            const overlap = hit / Math.max(qChars.length, 1);
-
-            const dist = levenshtein(q, t);
-            const lev = 1 - dist / Math.max(q.length, t.length, 1);
-
-            return Math.max(overlap, lev);
-        }
-        function levenshtein(a, b) {
-            const m = a.length, n = b.length;
-            const dp = Array.from({length: m + 1}, () => Array(n + 1).fill(0));
-            for (let i = 0; i <= m; i++) dp[i][0] = i;
-            for (let j = 0; j <= n; j++) dp[0][j] = j;
-            for (let i = 1; i <= m; i++) {
-                for (let j = 1; j <= n; j++) {
-                    dp[i][j] = Math.min(
-                        dp[i - 1][j] + 1,
-                        dp[i][j - 1] + 1,
-                        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-                    );
-                }
-            }
-            return dp[m][n];
-        }
-        function renderList() {
-            const list = $("list");
-            const arr = recipes
-                .filter(matchRecipe)
-                .sort((a, b) => Number(b.favorite) - Number(a.favorite) || b.updatedAt - a.updatedAt);
-
-            if (!arr.length) {
-                list.innerHTML = `<div class="empty">没有找到菜谱。<br>可以换个关键词，或新增一个。</div>`;
+        function renderCartFloat() {
+            const total = cartCount();
+            if (state.page !== "kitchen" || !total) {
+                $("cartFloat").innerHTML = "";
                 return;
             }
 
-            list.innerHTML = arr.map(r => {
-                const stock = inventoryScore(r);
-                return `
-      <button class="recipe-item ${r.id === selectedId ? "active" : ""}" onclick="selectRecipe('${r.id}')">
-        <div class="recipe-title">
-          <span>${esc(r.name)}</span>
-          <span>${r.favorite ? "⭐" : ""}</span>
-        </div>
-        <div class="meta">
-          ${esc(r.category || "未分类")} · ${esc(r.cuisine || "未设置菜系")} · ${r.time || "?"} 分钟 · ${esc(r.difficulty || "简单")}
-        </div>
-        <div class="meta">库存匹配：${stock.hit}/${stock.need}</div>
-        <div class="tags">${(r.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
-      </button>
-    `;
-            }).join("");
+            $("cartFloat").innerHTML = `
+                <div class="cart-float">
+                    <strong>🛒 已选 ${total} 个菜</strong>
+                    <button onclick="randomAddToCart()">随机</button>
+                    <button onclick="openCart()">查看</button>
+                    <button class="ok" onclick="createOrder()">下单</button>
+                </div>
+            `;
         }
-        function selectRecipe(id) {
-            selectedId = id;
-            const r = getSelected();
-            servingNow = r?.servings || 2;
-            render();
-        }
-        window.jumpToRecipe = function (id) {
-            selectedId = id;
-            servingNow = getSelected()?.servings || 2;
-            closeAllDialogs();
-            render();
-            window.scrollTo({top: 0, behavior: "smooth"});
-        };
 
-        function renderDetail() {
-            const r = getSelected();
-            const el = $("detail");
+        function renderKitchen() {
+            const bg = data.profile.bg ? `style="background-image:linear-gradient(135deg,rgba(0,0,0,.25),rgba(0,0,0,.08)),url('${data.profile.bg}')"` : "";
+            const avatar = data.profile.avatar
+                ? `<img class="avatar" src="${data.profile.avatar}" alt="">`
+                : `<div class="avatar">🍚</div>`;
+
+            const cats = getCategories();
+            const recipes = filteredRecipes();
+
+            $("app").innerHTML = `
+                <section class="page">
+                    <div class="top-cover ${data.profile.bg ? "has-bg" : ""}" ${bg}>
+                        <div class="profile-mini">
+                            ${avatar}
+                            <div>
+                                <div class="profile-name">${esc(data.profile.name)}</div>
+                                <div class="muted" style="color:#fff">${esc(data.profile.sign || "")}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="book-row">
+                        <button class="pill active">${esc(state.currentBook)}</button>
+                        <button class="pill" onclick="alert('当前版本先保留一个菜谱本，后续可以扩展多个菜谱本')">＋ 菜谱本</button>
+                    </div>
+
+                    <div class="tool-row">
+                        <button class="secondary small" onclick="openManageRecipes()">管理</button>
+                        <button class="small" onclick="openEditRecipe()">添加</button>
+                        <input class="search-small" value="${esc(state.search)}" placeholder="🔍 搜索菜名/食材"
+                            oninput="state.search=this.value;renderKitchen()" />
+                    </div>
+
+                    <div class="kitchen-main">
+                        <aside class="card cat-list">
+                            ${cats.map(c => `
+                                <button class="cat-btn ${state.category === c ? "active" : ""}" onclick="state.category='${escAttr(c)}';renderKitchen()">
+                                    ${esc(c)}
+                                </button>
+                            `).join("")}
+                        </aside>
+
+                        <section class="dish-list">
+                            ${recipes.length ? recipes.map(dishCard).join("") : `<div class="empty card">没有找到菜品。<br>可以换个分类或添加一个菜。</div>`}
+                        </section>
+                    </div>
+                </section>
+            `;
+        }
+
+        function getCategories() {
+            const set = new Set(["全部", "收藏", "快手", ...data.recipes.map(r => r.category || "未分类")]);
+            return [...set].filter(Boolean);
+        }
+
+        function filteredRecipes() {
+            const q = state.search.trim().toLowerCase();
+
+            return data.recipes
+                .filter(r => {
+                    if (state.category === "收藏" && !r.favorite) return false;
+                    if (state.category === "快手" && Number(r.time || 999) > 30) return false;
+                    if (!["全部", "收藏", "快手"].includes(state.category)) {
+                        if ((r.category || "未分类") !== state.category) return false;
+                    }
+
+                    if (!q) return true;
+
+                    const text = [
+                        r.name,
+                        r.category,
+                        r.difficulty,
+                        ...(r.tags || []),
+                        ...(r.aliases || []),
+                        r.ingredients,
+                        r.notes
+                    ].join(" ").toLowerCase();
+
+                    return text.includes(q);
+                })
+                .sort((a, b) => Number(b.favorite) - Number(a.favorite) || (b.updatedAt || 0) - (a.updatedAt || 0));
+        }
+
+        function dishCard(r) {
+            const img = r.images?.[0]
+                ? `<img class="dish-img" src="${r.images[0]}" alt="">`
+                : `<div class="dish-img">🍽️</div>`;
+
+            return `
+                <article class="dish-card" onclick="openDetail('${r.id}')">
+                    ${img}
+                    <div class="dish-info">
+                        <div class="dish-title">${r.favorite ? "⭐ " : ""}${esc(r.name)}</div>
+                        <div class="muted">${esc(r.category || "未分类")} · ${r.time || "?"} 分钟 · ${esc(r.difficulty || "简单")}</div>
+                        <div class="tag-row">
+                            ${(r.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join("")}
+                        </div>
+                    </div>
+                    <button class="add-dish" onclick="event.stopPropagation();addToCart('${r.id}')">＋</button>
+                </article>
+            `;
+        }
+
+        function renderRecipeDetail() {
+            const r = data.recipes.find(x => x.id === state.detailId);
             if (!r) {
-                el.innerHTML = `<div class="empty">请选择或新增一个菜谱。</div>`;
+                setPage("kitchen");
                 return;
             }
 
-            r.images ||= [];
-            r.stepImages ||= {};
-            r.logs ||= [];
-            r.aliases ||= [];
-            r.tags ||= [];
-
-            const factor = servingNow / (r.servings || 1);
             const ing = lines(r.ingredients);
             const steps = lines(r.steps);
-            const nutri = getNutrition(r);
-            const stock = inventoryScore(r);
 
-            el.innerHTML = `
-    <div class="hero">
-      <h2>${r.favorite ? "⭐ " : ""}${esc(r.name)}</h2>
-      <div class="meta">
-        ${esc(r.category || "未分类")} · ${esc(r.cuisine || "未设置菜系")} · ${r.time || "?"} 分钟 · ${esc(r.difficulty || "简单")} · 默认 ${r.servings || 1} 人份
-      </div>
-      <div class="tags">
-        ${(r.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}
-        ${(r.aliases || []).map(t => `<span class="tag">别名：${esc(t)}</span>`).join("")}
-      </div>
-      <div class="actions">
-        <button class="ok" onclick="openCook()">做菜模式</button>
-        <button class="secondary" onclick="openShopping()">采购清单</button>
-        <button class="secondary" onclick="toggleFavorite()">${r.favorite ? "取消收藏" : "收藏"}</button>
-        <button class="secondary" onclick="openEdit('${r.id}')">编辑</button>
-        <button class="secondary" onclick="duplicateRecipe()">复制</button>
-        <button class="secondary" onclick="openLog()">失败记录</button>
-        <button class="danger" onclick="deleteRecipe()">删除</button>
-      </div>
-    </div>
+            $("app").innerHTML = `
+                <section class="page">
+                    <div class="page-head">
+                        <button class="secondary small" onclick="setPage('kitchen')">← 返回</button>
+                        <h2>菜品详情</h2>
+                        <button class="secondary small" onclick="openEditRecipe('${r.id}')">编辑</button>
+                    </div>
 
-    <div class="section">
-      <h3>成品图</h3>
-      <div class="gallery">
-        ${(r.images || []).map((img, i) => photoHtml(img, `deleteRecipeImage(${i})`)).join("")}
-      </div>
-      <div style="margin-top:10px">
-        <input type="file" accept="image/*" multiple onchange="addRecipeImages(this.files);this.value=''" />
-      </div>
-      <div class="hint">可添加多张成品图，会自动压缩后保存到本地。</div>
-    </div>
+                    <div class="card pad detail-hero">
+                        ${r.images?.length ? `<div class="gallery">${r.images.map(img => `<img src="${img}" alt="">`).join("")}</div>` : ""}
+                        <div class="detail-title">${r.favorite ? "⭐ " : ""}${esc(r.name)}</div>
+                        <div class="muted">${esc(r.category || "未分类")} · ${r.time || "?"} 分钟 · ${esc(r.difficulty || "简单")} · ${r.servings || 1} 人份</div>
+                        <div class="tag-row">${(r.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+                        <div class="action-row">
+                            <button class="ok" onclick="addToCart('${r.id}')">加入购物车</button>
+                            <button class="secondary" onclick="toggleFavorite('${r.id}')">${r.favorite ? "取消收藏" : "收藏"}</button>
+                            <button class="secondary" onclick="openCookText('${r.id}')">开始做菜</button>
+                        </div>
+                    </div>
 
-    <div class="section">
-      <h3>人数 / 食材缩放</h3>
-      <div class="serving-row">
-        <span>当前</span>
-        <input type="number" min="1" id="servingInput" value="${servingNow}" />
-        <span>人份</span>
-        <button class="secondary" onclick="changeServing()">应用</button>
-      </div>
-    </div>
+                    <div class="card section">
+                        <h3>食材</h3>
+                        ${ing.length ? ing.map(x => `
+                            <label class="check-line">
+                                <input type="checkbox" onchange="this.parentElement.classList.toggle('done',this.checked)" />
+                                <span>${esc(x)}</span>
+                            </label>
+                        `).join("") : `<div class="muted">暂无食材。</div>`}
+                    </div>
 
-    <div class="section">
-      <h3>库存匹配</h3>
-      <div class="hint">已匹配 ${stock.hit}/${stock.need}：${esc(stock.matched.join("、") || "暂无")}</div>
-      <div class="hint">缺少：${esc(stock.missing.join("、") || "无明显缺少")}</div>
-    </div>
+                    <div class="card section">
+                        <h3>步骤</h3>
+                        ${steps.length ? steps.map((s, i) => stepHtml(r, s, i)).join("") : `<div class="muted">暂无步骤。</div>`}
+                    </div>
 
-    <div class="section">
-      <h3>营养估算 / 每份</h3>
-      <div class="nutri">
-        <div><b>${round(nutri.kcal)}</b><span class="meta">kcal</span></div>
-        <div><b>${round(nutri.protein, 1)}</b><span class="meta">蛋白质 g</span></div>
-        <div><b>${round(nutri.fat, 1)}</b><span class="meta">脂肪 g</span></div>
-        <div><b>${round(nutri.carbs, 1)}</b><span class="meta">碳水 g</span></div>
-      </div>
-      <div class="hint">${nutri.manual ? "使用手动填写值。" : "根据常见食材粗略估算，仅供个人参考。"}</div>
-    </div>
-
-    <div class="section">
-      <h3>食材</h3>
-      ${ing.length ? ing.map(x => `
-        <label class="check-line">
-          <input type="checkbox" onchange="this.parentElement.classList.toggle('done',this.checked)" />
-          <span>${renderRich(scaleLine(x, factor))}</span>
-        </label>
-      `).join("") : `<div class="hint">暂无食材。</div>`}
-    </div>
-
-    <div class="section">
-      <h3>步骤</h3>
-      ${steps.length ? steps.map((x, i) => stepHtml(r, x, i)).join("") : `<div class="hint">暂无步骤。</div>`}
-    </div>
-
-    <div class="section">
-      <h3>备注 / 内部链接</h3>
-      <div style="line-height:1.7;white-space:pre-wrap">${renderRich(r.notes || "暂无备注。")}</div>
-      <div class="hint" style="margin-top:8px">可在备注或步骤里写 [[黑椒酱]]，也可写 [外部网站](https://example.com)。</div>
-    </div>
-
-    <div class="section">
-      <h3>失败记录 / 复盘留言</h3>
-      <div style="display:grid;gap:8px">
-        ${(r.logs || []).length ? r.logs.map((l, i) => `
-          <div class="log-item">
-            <div class="meta">${esc(l.date)}</div>
-            <div style="white-space:pre-wrap">${renderRich(l.text)}</div>
-            <button class="danger small" onclick="deleteLog(${i})">删除</button>
-          </div>
-        `).join("") : `<div class="hint">暂无失败记录。做翻车了就记一下，下次更稳。</div>`}
-      </div>
-    </div>
-  `;
+                    <div class="card section">
+                        <h3>备注</h3>
+                        <div style="white-space:pre-wrap;line-height:1.7">${esc(r.notes || "暂无备注。")}</div>
+                    </div>
+                </section>
+            `;
         }
-        function photoHtml(src, delCall) {
+
+        function stepHtml(r, text, i) {
+            const timers = parseTimers(text);
             return `
-    <div class="photo">
-      <img src="${src}" loading="lazy" />
-      <button class="small" onclick="${delCall}">删</button>
-    </div>
-  `;
-        }
-        function stepHtml(r, x, i) {
-            const imgs = r.stepImages?.[i] || [];
-            const timers = parseTimers(x);
-            return `
-    <div class="step">
-      <div class="step-index">${i + 1}</div>
-      <div>
-        <div class="step-text">${renderRich(x)}</div>
-        ${timers.length ? `<div class="timerBtns">${timers.map((t, ti) => timerButtonHtml(r.id, i, ti, t)).join("")}</div>` : ""}
-        <div class="gallery" style="margin-top:10px">
-          ${imgs.map((img, j) => photoHtml(img, `deleteStepImage(${i},${j})`)).join("")}
-        </div>
-        <div style="margin-top:8px">
-          <input type="file" accept="image/*" multiple onchange="addStepImages(${i},this.files);this.value=''" />
-        </div>
-      </div>
-    </div>
-  `;
-        }
-        function renderRich(text) {
-            let s = esc(text || "");
-
-            s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, `<a href="$2" target="_blank" rel="noopener">$1</a>`);
-
-            s = s.replace(/\[\[([^\]]+)\]\]/g, (_, name) => {
-                const r = findRecipeByKeyword(name);
-                if (r) return `<a href="javascript:jumpToRecipe('${r.id}')">[[${esc(name)}]]</a>`;
-                return `<span class="tag">[[${esc(name)}]]</span>`;
-            });
-
-            s = s.replace(/(^|[\s>])((https?:\/\/)[^\s<]+)/g, `$1<a href="$2" target="_blank" rel="noopener">$2</a>`);
-
-            const keywords = [];
-            for (const r of recipes) {
-                keywords.push({k: r.name, id: r.id});
-                for (const a of r.aliases || []) keywords.push({k: a, id: r.id});
-            }
-
-            keywords
-                .filter(x => x.k && x.k.length >= 2)
-                .sort((a, b) => b.k.length - a.k.length)
-                .forEach(({k, id}) => {
-                    if (id === selectedId) return;
-                    const re = new RegExp(`(?<![\\w"'=])(${escapeReg(k)})(?![^<]*>|[\\w])`, "g");
-                    s = s.replace(re, `<a href="javascript:jumpToRecipe('${id}')">$1</a>`);
-                });
-
-            return s;
-        }
-        function escapeReg(s) {
-            return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        }
-        function findRecipeByKeyword(k) {
-            const q = String(k).trim().toLowerCase();
-            return recipes.find(r =>
-                r.name.toLowerCase() === q ||
-                (r.aliases || []).some(a => a.toLowerCase() === q)
-            );
-        }
-        function scaleLine(text, factor) {
-            if (!factor || factor === 1) return text;
-            return text.replace(/(^|\s)(\d+(?:\.\d+)?|\d+\/\d+)/, (m, pre, num) => {
-                let val;
-                if (num.includes("/")) {
-                    const [a, b] = num.split("/").map(Number);
-                    val = b ? a / b : Number(num);
-                } else val = Number(num);
-                if (!Number.isFinite(val)) return m;
-                let out = Math.round(val * factor * 100) / 100;
-                return pre + out;
-            });
-        }
-        function changeServing() {
-            const n = Number($("servingInput").value);
-            if (n > 0) {
-                servingNow = n;
-                renderDetail();
-            }
+                <div class="step">
+                    <div class="step-index">${i + 1}</div>
+                    <div>
+                        <div class="step-text">${esc(text)}</div>
+                        ${timers.length ? `<div class="timer-row">${timers.map((t, ti) => timerButtonHtml(r.id, i, ti, t)).join("")}</div>` : ""}
+                    </div>
+                </div>
+            `;
         }
 
-        function openEdit(id) {
-            const r = recipes.find(x => x.id === id);
-            $("editTitle").textContent = r ? "编辑菜谱" : "新增菜谱";
-            $("rid").value = r?.id || "";
-            $("name").value = r?.name || "";
-            $("category").value = r?.category || "";
-            $("cuisine").value = r?.cuisine || "";
-            $("tags").value = r?.tags?.join(", ") || "";
-            $("aliases").value = r?.aliases?.join(", ") || "";
-            $("time").value = r?.time || "";
-            $("servings").value = r?.servings || 2;
-            $("difficulty").value = r?.difficulty || "简单";
-            $("favorite").value = r?.favorite ? "1" : "0";
-            $("ingredients").value = r?.ingredients || "";
-            $("steps").value = r?.steps || "";
-            $("notes").value = r?.notes || "";
-            $("kcal").value = r?.nutritionManual?.kcal ?? "";
-            $("protein").value = r?.nutritionManual?.protein ?? "";
-            $("fat").value = r?.nutritionManual?.fat ?? "";
-            $("carbs").value = r?.nutritionManual?.carbs ?? "";
-            editDialog.showModal();
-        }
-        $("editForm").addEventListener("submit", e => {
-            e.preventDefault();
-
-            const id = $("rid").value || uid();
-            const old = recipes.find(r => r.id === id);
-
-            const manual = {
-                kcal: Number($("kcal").value),
-                protein: Number($("protein").value),
-                fat: Number($("fat").value),
-                carbs: Number($("carbs").value)
-            };
-            const hasManual = Object.values(manual).some(v => Number.isFinite(v) && v > 0);
-
-            const data = {
-                id,
-                name: $("name").value.trim() || "未命名菜谱",
-                category: $("category").value.trim(),
-                cuisine: $("cuisine").value.trim(),
-                aliases: splitWords($("aliases").value),
-                tags: splitWords($("tags").value),
-                favorite: $("favorite").value === "1",
-                time: Number($("time").value) || 0,
-                servings: Number($("servings").value) || 1,
-                difficulty: $("difficulty").value,
-                ingredients: $("ingredients").value.trim(),
-                steps: $("steps").value.trim(),
-                notes: $("notes").value.trim(),
-                images: old?.images || [],
-                stepImages: old?.stepImages || {},
-                logs: old?.logs || [],
-                nutritionManual: hasManual ? manual : null,
-                updatedAt: Date.now()
-            };
-
-            const idx = recipes.findIndex(r => r.id === id);
-            if (idx >= 0) recipes[idx] = data;
-            else recipes.unshift(data);
-
-            selectedId = id;
-            servingNow = data.servings;
-            save();
-            closeDialog(editDialog);
-            render();
-        });
-
-        function toggleFavorite() {
-            const r = getSelected();
+        function toggleFavorite(id) {
+            const r = data.recipes.find(x => x.id === id);
             if (!r) return;
             r.favorite = !r.favorite;
             r.updatedAt = Date.now();
             save();
             render();
         }
-        function duplicateRecipe() {
-            const r = getSelected();
+
+        function openCookText(id) {
+            const r = data.recipes.find(x => x.id === id);
             if (!r) return;
-            const copy = JSON.parse(JSON.stringify(r));
-            copy.id = uid();
-            copy.name = r.name + " 副本";
-            copy.favorite = false;
-            copy.updatedAt = Date.now();
-            recipes.unshift(copy);
-            selectedId = copy.id;
-            servingNow = copy.servings || 1;
-            save();
-            render();
+            $("textDialogTitle").textContent = "开始做菜：" + r.name;
+            $("textDialogBody").innerHTML = `
+                <div class="list">
+                    ${lines(r.steps).map((s, i) => `
+                        <div class="item">
+                            <div class="item-title">第 ${i + 1} 步</div>
+                            <div style="line-height:1.7">${esc(s)}</div>
+                            <div class="timer-row">${parseTimers(s).map((t, ti) => timerButtonHtml(r.id, i, ti, t)).join("")}</div>
+                        </div>
+                    `).join("") || `<div class="empty">暂无步骤。</div>`}
+                </div>
+            `;
+            $("textDialogFoot").innerHTML = `<button class="ok" onclick="closeDialog(textDialog)">完成</button>`;
+            textDialog.showModal();
         }
-        function deleteRecipe() {
-            const r = getSelected();
-            if (!r) return;
-            if (!confirm(`确定删除「${r.name}」吗？此操作不能撤销。`)) return;
-            recipes = recipes.filter(x => x.id !== r.id);
-            selectedId = recipes[0]?.id || null;
-            servingNow = getSelected()?.servings || 2;
-            save();
+
+        function parseTimers(text) {
+            const arr = [];
+            const re = /(\d+(?:\.\d+)?)\s*(小时|钟头|hours|hour|hrs|hr|h|分钟|分|minutes|minute|mins|min|秒|seconds|second|secs|sec|s)/gi;
+            let m;
+
+            while ((m = re.exec(text))) {
+                const n = Number(m[1]);
+                const u = m[2].toLowerCase();
+                let sec = n;
+
+                if (["小时", "钟头", "hours", "hour", "hrs", "hr", "h"].includes(u)) sec = n * 3600;
+                else if (["分钟", "分", "minutes", "minute", "mins", "min"].includes(u)) sec = n * 60;
+                else sec = n;
+
+                arr.push({
+                    label: m[0],
+                    seconds: Math.max(1, Math.round(sec))
+                });
+            }
+
+            return arr;
+        }
+
+        function timerKey(recipeId, stepIndex, timerIndex) {
+            return `${recipeId}_${stepIndex}_${timerIndex}`;
+        }
+
+        function timerButtonHtml(recipeId, stepIndex, timerIndex, t) {
+            const key = timerKey(recipeId, stepIndex, timerIndex);
+            const st = timerStates[key];
+
+            if (!st) {
+                return `<button class="timerBtn small" id="timer_${key}" onclick="startTimer('${recipeId}',${stepIndex},${timerIndex},${t.seconds},'${escAttr(t.label)}')">⏱ ${esc(t.label)}</button>`;
+            }
+
+            if (st.running) {
+                return `<button class="timerBtn pause small" id="timer_${key}" onclick="pauseTimer('${key}')">⏸ ${formatTime(st.remain)}</button>`;
+            }
+
+            return `
+                <button class="timerBtn small" id="timer_${key}" onclick="resumeTimer('${key}')">▶ ${formatTime(st.remain)}</button>
+                <button class="timerBtn end small" onclick="endTimer('${key}')">■</button>
+            `;
+        }
+
+        function startTimer(recipeId, stepIndex, timerIndex, seconds, label) {
+            const key = timerKey(recipeId, stepIndex, timerIndex);
+            clearInterval(timerStates[key]?.interval);
+
+            timerStates[key] = {
+                remain: seconds,
+                total: seconds,
+                label,
+                running: true,
+                interval: setInterval(() => tickTimer(key), 1000)
+            };
+
             render();
         }
 
-        async function addRecipeImages(files) {
-            const r = getSelected();
-            if (!r || !files?.length) return;
-            r.images ||= [];
-            for (const file of files) {
-                r.images.push(await compressImage(file));
+        function tickTimer(key) {
+            const st = timerStates[key];
+            if (!st || !st.running) return;
+
+            st.remain--;
+
+            const el = $("timer_" + key);
+            if (el) el.textContent = "⏸ " + formatTime(st.remain);
+
+            if (st.remain <= 0) {
+                clearInterval(st.interval);
+                delete timerStates[key];
+                alert("计时结束！");
+                render();
             }
-            r.updatedAt = Date.now();
-            save();
-            renderDetail();
         }
-        async function addStepImages(stepIndex, files) {
-            const r = getSelected();
-            if (!r || !files?.length) return;
-            r.stepImages ||= {};
-            r.stepImages[stepIndex] ||= [];
-            for (const file of files) {
-                r.stepImages[stepIndex].push(await compressImage(file));
+
+        function pauseTimer(key) {
+            const st = timerStates[key];
+            if (!st) return;
+            st.running = false;
+            clearInterval(st.interval);
+            render();
+        }
+
+        function resumeTimer(key) {
+            const st = timerStates[key];
+            if (!st) return;
+            st.running = true;
+            clearInterval(st.interval);
+            st.interval = setInterval(() => tickTimer(key), 1000);
+            render();
+        }
+
+        function endTimer(key) {
+            clearInterval(timerStates[key]?.interval);
+            delete timerStates[key];
+            render();
+        }
+
+        function formatTime(sec) {
+            sec = Math.max(0, Math.round(sec));
+            const h = Math.floor(sec / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            if (h) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+            return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        }
+
+        function openEditRecipe(id = "") {
+            const r = data.recipes.find(x => x.id === id);
+
+            $("editTitle").textContent = r ? "编辑菜品" : "添加菜品";
+            $("editId").value = r?.id || "";
+            $("editName").value = r?.name || "";
+            $("editCategory").value = r?.category || "";
+            $("editTime").value = r?.time || "";
+            $("editDifficulty").value = r?.difficulty || "简单";
+            $("editTags").value = r?.tags?.join(", ") || "";
+            $("editAliases").value = r?.aliases?.join(", ") || "";
+            $("editServings").value = r?.servings || 2;
+            $("editIngredients").value = r?.ingredients || "";
+            $("editSteps").value = r?.steps || "";
+            $("editNotes").value = r?.notes || "";
+            $("editImageInput").value = "";
+
+            editImagesCache = [...(r?.images || [])];
+            renderEditImages();
+
+            editDialog.showModal();
+        }
+
+        $("editImageInput").addEventListener("change", async e => {
+            const files = [...e.target.files || []];
+            for (const f of files) {
+                editImagesCache.push(await compressImage(f));
             }
-            r.updatedAt = Date.now();
-            save();
-            renderDetail();
+            e.target.value = "";
+            renderEditImages();
+        });
+
+        function renderEditImages() {
+            $("editImages").innerHTML = editImagesCache.map((img, i) => `
+                <div class="edit-img">
+                    <img src="${img}" alt="">
+                    <button class="danger small" onclick="removeEditImage(${i})">删</button>
+                </div>
+            `).join("");
         }
-        function deleteRecipeImage(i) {
-            const r = getSelected();
-            r.images.splice(i, 1);
-            save();
-            renderDetail();
+
+        function removeEditImage(i) {
+            editImagesCache.splice(i, 1);
+            renderEditImages();
         }
-        function deleteStepImage(step, i) {
-            const r = getSelected();
-            r.stepImages[step].splice(i, 1);
+
+        function saveRecipeFromEdit() {
+            const id = $("editId").value || uid();
+            const old = data.recipes.find(r => r.id === id);
+
+            const recipe = {
+                id,
+                name: $("editName").value.trim() || "未命名菜品",
+                category: $("editCategory").value.trim() || "未分类",
+                time: Number($("editTime").value) || 0,
+                difficulty: $("editDifficulty").value,
+                servings: Number($("editServings").value) || 1,
+                tags: words($("editTags").value),
+                aliases: words($("editAliases").value),
+                favorite: old?.favorite || false,
+                ingredients: $("editIngredients").value.trim(),
+                steps: $("editSteps").value.trim(),
+                notes: $("editNotes").value.trim(),
+                images: editImagesCache,
+                logs: old?.logs || [],
+                updatedAt: Date.now()
+            };
+
+            const index = data.recipes.findIndex(r => r.id === id);
+            if (index >= 0) data.recipes[index] = recipe;
+            else data.recipes.unshift(recipe);
+
             save();
-            renderDetail();
+            closeDialog(editDialog);
+            state.detailId = id;
+            state.page = "detail";
+            render();
         }
-        function compressImage(file, max = 1280, quality = .76) {
+
+        async function compressImage(file, max = 1280, quality = .76) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = e => {
                     const img = new Image();
                     img.onload = () => {
-                        let w = img.width, h = img.height;
+                        let w = img.width;
+                        let h = img.height;
                         const scale = Math.min(1, max / Math.max(w, h));
                         w = Math.round(w * scale);
                         h = Math.round(h * scale);
+
                         const canvas = document.createElement("canvas");
                         canvas.width = w;
                         canvas.height = h;
@@ -1623,613 +1537,583 @@
             });
         }
 
-        function openShopping() {
-            const r = getSelected();
-            if (!r) return;
-            const factor = servingNow / (r.servings || 1);
-            $("shoppingText").value = [
-                `【${r.name}】采购清单`,
-                `当前：${servingNow} 人份`,
-                "",
-                ...lines(r.ingredients).map(x => "- " + scaleLine(x, factor))
-            ].join("\n");
-            shoppingDialog.showModal();
+        function openManageRecipes() {
+            $("textDialogTitle").textContent = "管理菜谱";
+            $("textDialogBody").innerHTML = `
+                <div class="list">
+                    ${data.recipes.map(r => `
+                        <div class="item">
+                            <div class="item-title">${esc(r.name)}</div>
+                            <div class="muted">${esc(r.category || "未分类")} · ${r.time || "?"} 分钟</div>
+                            <div class="row">
+                                <button class="small" onclick="closeDialog(textDialog);openEditRecipe('${r.id}')">编辑</button>
+                                <button class="secondary small" onclick="duplicateRecipe('${r.id}')">复制</button>
+                                <button class="danger small" onclick="deleteRecipe('${r.id}')">删除</button>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+            `;
+            $("textDialogFoot").innerHTML = `<button class="ok" onclick="closeDialog(textDialog);openEditRecipe()">添加菜品</button>`;
+            textDialog.showModal();
         }
-        $("btnCopyShopping").onclick = async () => {
-            await navigator.clipboard.writeText($("shoppingText").value);
-            alert("已复制采购清单");
-        };
 
-        function openLog() {
-            $("logText").value = "";
-            logDialog.showModal();
+        function duplicateRecipe(id) {
+            const r = data.recipes.find(x => x.id === id);
+            if (!r) return;
+            const copy = JSON.parse(JSON.stringify(r));
+            copy.id = uid();
+            copy.name = r.name + " 副本";
+            copy.favorite = false;
+            copy.updatedAt = Date.now();
+            data.recipes.unshift(copy);
+            save();
+            openManageRecipes();
+            render();
         }
-        $("btnSaveLog").onclick = () => {
-            const r = getSelected();
-            const text = $("logText").value.trim();
-            if (!r || !text) return;
-            r.logs ||= [];
-            r.logs.unshift({
+
+        function deleteRecipe(id) {
+            const r = data.recipes.find(x => x.id === id);
+            if (!r) return;
+            if (!confirm(`确定删除「${r.name}」吗？`)) return;
+
+            data.recipes = data.recipes.filter(x => x.id !== id);
+            data.cart = data.cart.filter(x => x.id !== id);
+            save();
+            openManageRecipes();
+            render();
+        }
+
+        function addToCart(id) {
+            const r = data.recipes.find(x => x.id === id);
+            if (!r) return;
+
+            const item = data.cart.find(x => x.id === id);
+            if (item) item.qty++;
+            else data.cart.push({ id, qty: 1 });
+
+            save();
+            renderCartFloat();
+        }
+
+        function randomAddToCart() {
+            if (!data.recipes.length) return alert("还没有菜品");
+            const pool = filteredRecipes().length ? filteredRecipes() : data.recipes;
+            const r = pool[Math.floor(Math.random() * pool.length)];
+            addToCart(r.id);
+            alert(`随机点菜：${r.name}，已加入购物车`);
+            if (cartDialog.open) openCart();
+        }
+
+        function cartCount() {
+            return data.cart.reduce((sum, x) => sum + Number(x.qty || 0), 0);
+        }
+
+        function openCart() {
+            const items = cartItems();
+
+            $("cartDialogBody").innerHTML = items.length ? `
+                <div class="list">
+                    ${items.map(x => `
+                        <div class="item">
+                            <div class="item-title">${esc(x.recipe.name)} × ${x.qty}</div>
+                            <div class="muted">${esc(x.recipe.category || "未分类")} · ${x.recipe.time || "?"} 分钟</div>
+                            <div class="row">
+                                <button class="secondary small" onclick="changeCartQty('${x.recipe.id}',-1)">－</button>
+                                <button class="secondary small" onclick="changeCartQty('${x.recipe.id}',1)">＋</button>
+                                <button class="danger small" onclick="removeCartItem('${x.recipe.id}')">移除</button>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+                <h3>预计采购清单</h3>
+                <div class="shopping-text">${esc(buildShoppingText(items))}</div>
+            ` : `<div class="empty">购物车为空。<br>可以点击“随机点菜”自动加入一道菜。</div>`;
+
+            cartDialog.showModal();
+        }
+
+        function cartItems() {
+            return data.cart
+                .map(c => ({
+                    qty: c.qty,
+                    recipe: data.recipes.find(r => r.id === c.id)
+                }))
+                .filter(x => x.recipe);
+        }
+
+        function changeCartQty(id, delta) {
+            const item = data.cart.find(x => x.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) data.cart = data.cart.filter(x => x.id !== id);
+            save();
+            render();
+            openCart();
+        }
+
+        function removeCartItem(id) {
+            data.cart = data.cart.filter(x => x.id !== id);
+            save();
+            render();
+            openCart();
+        }
+
+        function clearCart() {
+            data.cart = [];
+            save();
+            closeDialog(cartDialog);
+            render();
+        }
+
+        function buildShoppingText(items) {
+            const arr = [];
+            for (const x of items) {
+                arr.push(`【${x.recipe.name} × ${x.qty}】`);
+                for (const line of lines(x.recipe.ingredients)) {
+                    arr.push(`- ${line}`);
+                }
+                arr.push("");
+            }
+            return arr.join("\n").trim();
+        }
+
+        function createOrder() {
+            const items = cartItems();
+            if (!items.length) return alert("购物车为空");
+
+            const order = {
                 id: uid(),
                 date: new Date().toLocaleString(),
-                text
-            });
-            r.updatedAt = Date.now();
-            save();
-            closeDialog(logDialog);
-            renderDetail();
-        };
-        function deleteLog(i) {
-            const r = getSelected();
-            r.logs.splice(i, 1);
-            save();
-            renderDetail();
-        }
-
-        function parseTimers(text) {
-            const arr = [];
-            const re = /(\d+(?:\.\d+)?)\s*(小时|分钟|分|秒)/g;
-            let m;
-            while ((m = re.exec(text))) {
-                const num = Number(m[1]);
-                const unit = m[2];
-                let sec = num;
-                if (unit === "小时") sec = num * 3600;
-                else if (unit === "分钟" || unit === "分") sec = num * 60;
-                arr.push({
-                    label: m[0],
-                    seconds: Math.round(sec)
-                });
-            }
-            return arr;
-        }
-        function timerKey(recipeId, stepIndex, timerIndex) {
-            return `${recipeId}_${stepIndex}_${timerIndex}`;
-        }
-        function timerButtonHtml(recipeId, stepIndex, timerIndex, t) {
-            const key = timerKey(recipeId, stepIndex, timerIndex);
-            const st = timerStates[key];
-            if (!st) {
-                return `<button class="timerBtn small" id="timer_${key}" onclick="startStepTimer('${recipeId}',${stepIndex},${timerIndex},${t.seconds},'${esc(t.label)}')">⏱ ${esc(t.label)}</button>`;
-            }
-            const text = formatTime(st.remain);
-            if (st.running) {
-                return `<button class="timerBtn pause small" id="timer_${key}" onclick="pauseStepTimer('${key}')">⏸ ${text}</button>`;
-            }
-            return `
-    <button class="timerBtn small" id="timer_${key}" onclick="resumeStepTimer('${key}')">▶ ${text}</button>
-    <button class="timerBtn end small" onclick="endStepTimer('${key}')">■ 结束</button>
-  `;
-        }
-        function startStepTimer(recipeId, stepIndex, timerIndex, seconds, label) {
-            const key = timerKey(recipeId, stepIndex, timerIndex);
-            clearInterval(timerStates[key]?.interval);
-            timerStates[key] = {
-                remain: seconds,
-                total: seconds,
-                label,
-                running: true,
-                interval: null
+                status: "待采购",
+                items: items.map(x => ({
+                    recipeId: x.recipe.id,
+                    name: x.recipe.name,
+                    qty: x.qty
+                })),
+                shopping: buildShoppingText(items)
             };
-            timerStates[key].interval = setInterval(() => tickTimer(key), 1000);
-            renderDetail();
-        }
-        function tickTimer(key) {
-            const st = timerStates[key];
-            if (!st || !st.running) return;
-            st.remain--;
-            const el = $("timer_" + key);
-            if (el) el.textContent = "⏸ " + formatTime(st.remain);
-            if (st.remain <= 0) {
-                clearInterval(st.interval);
-                delete timerStates[key];
-                alert("计时结束！");
-                renderDetail();
-            }
-        }
-        function pauseStepTimer(key) {
-            const st = timerStates[key];
-            if (!st) return;
-            st.running = false;
-            clearInterval(st.interval);
-            renderDetail();
-        }
-        function resumeStepTimer(key) {
-            const st = timerStates[key];
-            if (!st) return;
-            st.running = true;
-            clearInterval(st.interval);
-            st.interval = setInterval(() => tickTimer(key), 1000);
-            renderDetail();
-        }
-        function endStepTimer(key) {
-            clearInterval(timerStates[key]?.interval);
-            delete timerStates[key];
-            renderDetail();
-        }
-        function formatTime(sec) {
-            sec = Math.max(0, Math.round(sec));
-            const h = Math.floor(sec / 3600);
-            const m = Math.floor((sec % 3600) / 60);
-            const s = sec % 60;
-            if (h) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-            return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+            data.orders.unshift(order);
+            data.cart = [];
+            save();
+
+            closeDialog(cartDialog);
+            state.page = "orders";
+            render();
+            alert("已生成订单");
         }
 
-        function openCook() {
-            const r = getSelected();
-            if (!r) return;
-            cookIndex = 0;
-            $("cookTitle").textContent = "做菜模式：" + r.name;
-            cookDialog.showModal();
-            renderCookStep();
-            requestWakeLock();
+        function renderOrders() {
+            $("app").innerHTML = `
+                <section class="page">
+                    <div class="page-head">
+                        <h2>订单</h2>
+                    </div>
+
+                    <div class="list">
+                        ${data.orders.length ? data.orders.map(o => `
+                            <div class="item" onclick="openOrderDetail('${o.id}')">
+                                <div class="item-title">${esc(o.items.map(i => i.name).join("、"))}</div>
+                                <div class="muted">${esc(o.date)} · ${esc(o.status)} · 共 ${o.items.reduce((s, i) => s + i.qty, 0)} 个菜</div>
+                            </div>
+                        `).join("") : `<div class="empty card">暂无订单。<br>在厨房里把菜加入购物车后，可以下单生成记录。</div>`}
+                    </div>
+                </section>
+            `;
         }
-        function renderCookStep() {
-            const r = getSelected();
-            const steps = lines(r?.steps || "");
-            const total = steps.length;
-            if (!total) {
-                $("cookProgress").textContent = "";
-                $("cookStep").textContent = "这个菜谱还没有步骤。";
-                $("cookTimers").innerHTML = "";
+
+        function renderOrderDetail() {
+            const o = data.orders.find(x => x.id === state.orderId);
+            if (!o) {
+                setPage("orders");
                 return;
             }
-            cookIndex = Math.max(0, Math.min(cookIndex, total - 1));
-            $("cookProgress").textContent = `第 ${cookIndex + 1} / ${total} 步`;
-            $("cookStep").innerHTML = renderRich(steps[cookIndex]);
-            const timers = parseTimers(steps[cookIndex]);
-            $("cookTimers").innerHTML = timers.map((t, ti) => timerButtonHtml(r.id, cookIndex, ti, t)).join("");
-        }
-        function prevStep() {
-            cookIndex--;
-            renderCookStep();
-        }
-        function nextStep() {
-            const r = getSelected();
-            const total = lines(r?.steps || "").length;
-            if (cookIndex >= total - 1) {
-                alert("已经是最后一步，可以开饭啦！");
-                return;
-            }
-            cookIndex++;
-            renderCookStep();
-        }
-        async function requestWakeLock() {
-            if (!settings.wakeLock) return;
-            try {
-                if ("wakeLock" in navigator) wakeLockObj = await navigator.wakeLock.request("screen");
-            } catch { }
-        }
-        async function releaseWakeLock() {
-            try {
-                if (wakeLockObj) await wakeLockObj.release();
-            } catch { }
-            wakeLockObj = null;
+
+            $("app").innerHTML = `
+                <section class="page">
+                    <div class="page-head">
+                        <button class="secondary small" onclick="setPage('orders')">← 返回</button>
+                        <h2>订单详情</h2>
+                    </div>
+
+                    <div class="card section">
+                        <h3>菜品</h3>
+                        <div class="list">
+                            ${o.items.map(i => `
+                                <div class="item">
+                                    <div class="item-title">${esc(i.name)} × ${i.qty}</div>
+                                    <button class="secondary small" onclick="openDetail('${i.recipeId}')">查看菜谱</button>
+                                </div>
+                            `).join("")}
+                        </div>
+                    </div>
+
+                    <div class="card section">
+                        <h3>采购清单</h3>
+                        <div class="shopping-text" id="orderShopping">${esc(o.shopping)}</div>
+                    </div>
+
+                    <div class="card section">
+                        <h3>状态</h3>
+                        <div class="muted">当前：${esc(o.status)}</div>
+                        <div class="action-row" style="margin-top:10px">
+                            <button class="secondary" onclick="setOrderStatus('${o.id}','待采购')">待采购</button>
+                            <button class="secondary" onclick="setOrderStatus('${o.id}','已采购')">已采购</button>
+                            <button class="ok" onclick="setOrderStatus('${o.id}','已完成')">已完成</button>
+                            <button class="blue" onclick="copyText(oShoppingText('${o.id}'))">复制清单</button>
+                            <button class="secondary" onclick="orderAgain('${o.id}')">再次加入购物车</button>
+                            <button class="danger" onclick="deleteOrder('${o.id}')">删除</button>
+                        </div>
+                    </div>
+                </section>
+            `;
         }
 
-        const nutritionDB = [
-            ["鸡蛋", 143, 13, 10, 1],
-            ["番茄", 18, 0.9, 0.2, 3.9],
-            ["西红柿", 18, 0.9, 0.2, 3.9],
-            ["鸡腿", 181, 18, 12, 0],
-            ["鸡肉", 165, 31, 3.6, 0],
-            ["鸡腿肉", 181, 18, 12, 0],
-            ["牛肉", 250, 26, 15, 0],
-            ["猪肉", 395, 14, 37, 0],
-            ["豆腐", 76, 8, 4.8, 1.9],
-            ["土豆", 77, 2, 0.1, 17],
-            ["胡萝卜", 41, 0.9, 0.2, 10],
-            ["洋葱", 40, 1.1, 0.1, 9],
-            ["大米", 346, 7.4, 0.8, 77],
-            ["米饭", 116, 2.6, 0.3, 26],
-            ["油", 884, 0, 100, 0],
-            ["黄油", 717, 0.9, 81, 0.1],
-            ["糖", 387, 0, 0, 100],
-            ["淀粉", 350, 0.3, 0.1, 86],
-            ["干辣椒", 274, 12, 14, 50],
-            ["黑胡椒", 251, 10, 3.3, 64]
-        ];
-        function getNutrition(r) {
-            if (r.nutritionManual) {
-                return {
-                    manual: true,
-                    kcal: r.nutritionManual.kcal || 0,
-                    protein: r.nutritionManual.protein || 0,
-                    fat: r.nutritionManual.fat || 0,
-                    carbs: r.nutritionManual.carbs || 0
-                };
+        function setOrderStatus(id, status) {
+            const o = data.orders.find(x => x.id === id);
+            if (!o) return;
+            o.status = status;
+            save();
+            render();
+        }
+
+        function oShoppingText(id) {
+            return data.orders.find(x => x.id === id)?.shopping || "";
+        }
+
+        async function copyText(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                alert("已复制");
+            } catch {
+                alert(text);
+            }
+        }
+
+        function orderAgain(id) {
+            const o = data.orders.find(x => x.id === id);
+            if (!o) return;
+
+            for (const it of o.items) {
+                const exists = data.recipes.some(r => r.id === it.recipeId);
+                if (!exists) continue;
+                const cart = data.cart.find(c => c.id === it.recipeId);
+                if (cart) cart.qty += it.qty;
+                else data.cart.push({ id: it.recipeId, qty: it.qty });
             }
 
-            let total = {kcal: 0, protein: 0, fat: 0, carbs: 0};
-            for (const line of lines(r.ingredients)) {
-                const amount = parseAmountGram(line);
-                const name = extractIngredientName(line);
-                const item = nutritionDB.find(x => name.includes(x[0]) || line.includes(x[0]));
-                if (item && amount > 0) {
-                    const factor = amount / 100;
-                    total.kcal += item[1] * factor;
-                    total.protein += item[2] * factor;
-                    total.fat += item[3] * factor;
-                    total.carbs += item[4] * factor;
-                }
-            }
-            const serv = r.servings || 1;
-            return {
-                manual: false,
-                kcal: total.kcal / serv,
-                protein: total.protein / serv,
-                fat: total.fat / serv,
-                carbs: total.carbs / serv
+            save();
+            setPage("kitchen");
+        }
+
+        function deleteOrder(id) {
+            if (!confirm("确定删除这个订单吗？")) return;
+            data.orders = data.orders.filter(x => x.id !== id);
+            save();
+            setPage("orders");
+        }
+
+        function renderInventoryPage() {
+            $("app").innerHTML = `
+                <section class="page">
+                    <div class="page-head">
+                        <h2>库存</h2>
+                        <button class="small" onclick="openInventoryEdit()">添加食材</button>
+                    </div>
+
+                    <div class="card section">
+                        <h3>根据库存推荐菜</h3>
+                        <div class="list">
+                            ${recommendByInventory().map(x => `
+                                <div class="item">
+                                    <div class="item-title">${esc(x.recipe.name)}</div>
+                                    <div class="muted">匹配 ${x.hit}/${x.need}</div>
+                                    <div class="muted">缺少：${esc(x.missing.join("、") || "无")}</div>
+                                    <div class="row">
+                                        <button class="small" onclick="openDetail('${x.recipe.id}')">查看</button>
+                                        <button class="secondary small" onclick="addToCart('${x.recipe.id}')">加入购物车</button>
+                                    </div>
+                                </div>
+                            `).join("") || `<div class="muted">暂无推荐。</div>`}
+                        </div>
+                    </div>
+
+                    <div class="list" style="margin-top:12px">
+                        ${data.inventory.length ? data.inventory.map(x => `
+                            <div class="item">
+                                <div class="item-title">${esc(x.name)}</div>
+                                <div class="muted">数量：${esc(x.qty || "")}${x.expire ? " · 到期：" + esc(x.expire) : ""}</div>
+                                <div>${esc(x.note || "")}</div>
+                                <div class="row">
+                                    <button class="secondary small" onclick="openInventoryEdit('${x.id}')">编辑</button>
+                                    <button class="danger small" onclick="deleteInventory('${x.id}')">删除</button>
+                                </div>
+                            </div>
+                        `).join("") : `<div class="empty card">暂无库存。</div>`}
+                    </div>
+                </section>
+            `;
+        }
+
+        function openInventoryEdit(id = "") {
+            const inv = data.inventory.find(x => x.id === id);
+
+            $("textDialogTitle").textContent = inv ? "编辑库存" : "添加库存";
+            $("textDialogBody").innerHTML = `
+                <input id="invEditId" type="hidden" value="${esc(inv?.id || "")}">
+                <label>
+                    <span class="label">食材名</span>
+                    <input id="invName" value="${esc(inv?.name || "")}" placeholder="例如：鸡蛋">
+                </label>
+                <label>
+                    <span class="label">数量</span>
+                    <input id="invQty" value="${esc(inv?.qty || "")}" placeholder="例如：6个 / 300克">
+                </label>
+                <label>
+                    <span class="label">分类</span>
+                    <input id="invCategory" value="${esc(inv?.category || "")}" placeholder="蔬菜 / 肉类 / 调料">
+                </label>
+                <label>
+                    <span class="label">到期时间</span>
+                    <input id="invExpire" type="date" value="${esc(inv?.expire || "")}">
+                </label>
+                <label>
+                    <span class="label">备注</span>
+                    <textarea id="invNote">${esc(inv?.note || "")}</textarea>
+                </label>
+            `;
+            $("textDialogFoot").innerHTML = `
+                <button class="secondary" onclick="closeDialog(textDialog)">取消</button>
+                <button class="ok" onclick="saveInventoryEdit()">保存</button>
+            `;
+            textDialog.showModal();
+        }
+
+        function saveInventoryEdit() {
+            const id = $("invEditId").value || uid();
+            const item = {
+                id,
+                name: $("invName").value.trim(),
+                qty: $("invQty").value.trim(),
+                category: $("invCategory").value.trim(),
+                expire: $("invExpire").value,
+                note: $("invNote").value.trim()
             };
+
+            if (!item.name) return alert("请输入食材名");
+
+            const index = data.inventory.findIndex(x => x.id === id);
+            if (index >= 0) data.inventory[index] = item;
+            else data.inventory.unshift(item);
+
+            save();
+            closeDialog(textDialog);
+            render();
         }
-        function parseAmountGram(line) {
-            const m = String(line).match(/(\d+(?:\.\d+)?)\s*(克|g|kg|千克|ml|毫升|个|根|片|杯)/i);
-            if (!m) return 0;
-            const n = Number(m[1]);
-            const u = m[2].toLowerCase();
-            if (u === "kg" || u === "千克") return n * 1000;
-            if (u === "ml" || u === "毫升") return n;
-            if (u === "个") return n * 50;
-            if (u === "根") return n * 80;
-            if (u === "片") return n * 8;
-            if (u === "杯") return n * 150;
-            return n;
+
+        function deleteInventory(id) {
+            if (!confirm("确定删除这个库存吗？")) return;
+            data.inventory = data.inventory.filter(x => x.id !== id);
+            save();
+            render();
         }
+
         function extractIngredientName(line) {
             return String(line)
                 .replace(/^\s*\d+(?:\.\d+)?\s*(克|g|kg|千克|ml|毫升|个|根|片|杯|勺|小勺|大勺)?\s*/i, "")
                 .replace(/[，,].*$/, "")
                 .trim();
         }
-        function round(n, d = 0) {
-            const p = Math.pow(10, d);
-            return Math.round((Number(n) || 0) * p) / p;
-        }
 
-        function inventoryScore(r) {
-            const invNames = inventory.map(x => x.name.trim()).filter(Boolean);
-            const need = lines(r.ingredients).map(extractIngredientName).filter(Boolean);
-            let matched = [];
-            let missing = [];
-            for (const n of need) {
-                const ok = invNames.some(v => n.includes(v) || v.includes(n) || fuzzyScore(n, v) >= 0.7);
-                if (ok) matched.push(n);
-                else missing.push(n);
-            }
-            return {hit: matched.length, need: need.length, matched, missing, score: matched.length};
-        }
-        function openInventory() {
-            renderInventory();
-            inventoryDialog.showModal();
-        }
-        function renderInventory() {
-            $("inventoryList").innerHTML = inventory.length ? inventory.map((x, i) => `
-    <div class="inv-item">
-      <b>${esc(x.name)}</b>
-      <div class="meta">数量：${esc(x.qty || "")} ${x.expire ? " · 到期：" + esc(x.expire) : ""}</div>
-      <div>${esc(x.note || "")}</div>
-      <button class="danger small" onclick="deleteInventory(${i})">删除</button>
-    </div>
-  `).join("") : `<div class="hint">暂无库存。</div>`;
-        }
-        $("btnAddInv").onclick = () => {
-            const name = $("invName").value.trim();
-            if (!name) return alert("请输入食材名");
-            inventory.unshift({
-                id: uid(),
-                name,
-                qty: $("invQty").value.trim(),
-                expire: $("invExpire").value,
-                note: $("invNote").value.trim()
-            });
-            $("invName").value = "";
-            $("invQty").value = "";
-            $("invExpire").value = "";
-            $("invNote").value = "";
-            save();
-            renderInventory();
-            renderList();
-        };
-        function deleteInventory(i) {
-            inventory.splice(i, 1);
-            save();
-            renderInventory();
-            renderList();
-        }
-        $("btnRecommendByInv").onclick = renderRecommend;
-        function renderRecommend() {
-            const arr = recipes
-                .map(r => ({r, ...inventoryScore(r)}))
-                .filter(x => x.need)
-                .sort((a, b) => (b.hit / b.need) - (a.hit / a.need) || b.hit - a.hit)
-                .slice(0, 12);
+        function recommendByInventory() {
+            const invNames = data.inventory.map(x => x.name.trim()).filter(Boolean);
 
-            $("recommendList").innerHTML = arr.length ? arr.map(x => `
-    <div class="recommend-item">
-      <b>${esc(x.r.name)}</b>
-      <div class="meta">匹配 ${x.hit}/${x.need}</div>
-      <div class="hint">已有：${esc(x.matched.join("、") || "无")}</div>
-      <div class="hint">缺少：${esc(x.missing.join("、") || "无")}</div>
-      <button class="small" onclick="jumpToRecipe('${x.r.id}')">打开</button>
-    </div>
-  `).join("") : `<div class="hint">暂无推荐。</div>`;
-        }
+            return data.recipes.map(recipe => {
+                const need = lines(recipe.ingredients).map(extractIngredientName).filter(Boolean);
+                const matched = [];
+                const missing = [];
 
-        function startOfWeek(date) {
-            const d = new Date(date);
-            const day = d.getDay() || 7;
-            d.setHours(0, 0, 0, 0);
-            d.setDate(d.getDate() - day + 1);
-            return d;
-        }
-        function fmtDate(d) {
-            return d.toISOString().slice(0, 10);
-        }
-        function addDays(d, n) {
-            const x = new Date(d);
-            x.setDate(x.getDate() + n);
-            return x;
-        }
-        function openWeek() {
-            renderWeek();
-            weekDialog.showModal();
-        }
-        function renderWeek() {
-            const meals = ["早餐", "午餐", "晚餐"];
-            const options = `<option value="">不安排</option>` + recipes.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join("");
-            const end = addDays(weekStart, 6);
-            $("weekTitle").textContent = `${fmtDate(weekStart)} 至 ${fmtDate(end)}`;
-
-            let html = `
-    <div class="week-head">日期</div>
-    <div class="week-head">早餐</div>
-    <div class="week-head">午餐</div>
-    <div class="week-head">晚餐</div>
-  `;
-
-            for (let i = 0; i < 7; i++) {
-                const d = addDays(weekStart, i);
-                const key = fmtDate(d);
-                const dayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
-                html += `<div class="week-cell"><b>${dayNames[i]}</b><span class="meta">${key}</span></div>`;
-                for (const meal of meals) {
-                    const val = weekPlan[key]?.[meal] || "";
-                    html += `
-        <div class="week-cell">
-          <span class="meta">${meal}</span>
-          <select data-date="${key}" data-meal="${meal}">
-            ${options}
-          </select>
-        </div>
-      `;
+                for (const n of need) {
+                    const ok = invNames.some(v => n.includes(v) || v.includes(n));
+                    if (ok) matched.push(n);
+                    else missing.push(n);
                 }
-            }
-            $("weekGrid").innerHTML = html;
-            document.querySelectorAll("#weekGrid select").forEach(sel => {
-                const key = sel.dataset.date;
-                const meal = sel.dataset.meal;
-                sel.value = weekPlan[key]?.[meal] || "";
+
+                return {
+                    recipe,
+                    need: need.length,
+                    hit: matched.length,
+                    missing
+                };
+            }).filter(x => x.need && x.hit)
+                .sort((a, b) => (b.hit / b.need) - (a.hit / a.need))
+                .slice(0, 6);
+        }
+
+        function renderMine() {
+            const avatar = data.profile.avatar
+                ? `<img class="avatar" src="${data.profile.avatar}" alt="">`
+                : `<div class="avatar">🍚</div>`;
+
+            const favs = data.recipes.filter(r => r.favorite);
+
+            $("app").innerHTML = `
+                <section class="page">
+                    <div class="card profile-card">
+                        ${avatar}
+                        <div class="detail-title">${esc(data.profile.name)}</div>
+                        <div class="muted">${esc(data.profile.sign || "")}</div>
+                    </div>
+
+                    <div class="card section">
+                        <h3>个人资料</h3>
+                        <label>
+                            <span class="label">昵称</span>
+                            <input id="profileName" value="${esc(data.profile.name)}">
+                        </label>
+                        <label>
+                            <span class="label">签名</span>
+                            <input id="profileSign" value="${esc(data.profile.sign || "")}">
+                        </label>
+                        <label>
+                            <span class="label">头像</span>
+                            <input id="profileAvatar" type="file" accept="image/*">
+                        </label>
+                        <label>
+                            <span class="label">首页背景图</span>
+                            <input id="profileBg" type="file" accept="image/*">
+                        </label>
+                        <div class="row">
+                            <button class="ok" onclick="saveProfile()">保存资料</button>
+                            <button class="secondary" onclick="clearBg()">恢复默认背景</button>
+                        </div>
+                    </div>
+
+                    <div class="card section">
+                        <h3>收藏菜品</h3>
+                        <div class="list">
+                            ${favs.length ? favs.map(r => `
+                                <div class="item" onclick="openDetail('${r.id}')">
+                                    <div class="item-title">${esc(r.name)}</div>
+                                    <div class="muted">${esc(r.category || "未分类")} · ${r.time || "?"} 分钟</div>
+                                </div>
+                            `).join("") : `<div class="muted">暂无收藏。</div>`}
+                        </div>
+                    </div>
+
+                    <div class="card section">
+                        <h3>设置</h3>
+                        <label>
+                            <span class="label">主题</span>
+                            <select id="settingTheme">
+                                <option value="auto" ${data.settings.theme === "auto" ? "selected" : ""}>跟随系统</option>
+                                <option value="light" ${data.settings.theme === "light" ? "selected" : ""}>浅色</option>
+                                <option value="dark" ${data.settings.theme === "dark" ? "selected" : ""}>深色</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span class="label">字体大小</span>
+                            <input id="settingFont" type="range" min="0.9" max="1.25" step="0.05" value="${data.settings.fontScale || 1}">
+                        </label>
+                        <div class="row">
+                            <button class="ok" onclick="saveSetting()">保存设置</button>
+                        </div>
+                    </div>
+
+                    <div class="card section">
+                        <h3>数据备份</h3>
+                        <div class="row">
+                            <button class="secondary" onclick="exportData()">导出数据</button>
+                            <button class="secondary" onclick="$('importFile').click()">导入数据</button>
+                        </div>
+                        <div class="muted">数据保存在当前浏览器本地。换手机前建议先导出备份。</div>
+                    </div>
+                </section>
+            `;
+
+            $("profileAvatar").addEventListener("change", async e => {
+                const f = e.target.files?.[0];
+                if (f) {
+                    data.profile.avatar = await compressImage(f, 512, .82);
+                    save();
+                    render();
+                }
+            });
+
+            $("profileBg").addEventListener("change", async e => {
+                const f = e.target.files?.[0];
+                if (f) {
+                    data.profile.bg = await compressImage(f, 1600, .78);
+                    save();
+                    render();
+                }
             });
         }
-        $("btnSaveWeek").onclick = () => {
-            document.querySelectorAll("#weekGrid select").forEach(sel => {
-                const key = sel.dataset.date;
-                const meal = sel.dataset.meal;
-                weekPlan[key] ||= {};
-                weekPlan[key][meal] = sel.value;
-            });
+
+        function saveProfile() {
+            data.profile.name = $("profileName").value.trim() || "我的厨房";
+            data.profile.sign = $("profileSign").value.trim();
             save();
-            alert("周菜单已保存");
-        };
-        $("btnPrevWeek").onclick = () => {weekStart = addDays(weekStart, -7); renderWeek();};
-        $("btnNextWeek").onclick = () => {weekStart = addDays(weekStart, 7); renderWeek();};
-        $("btnThisWeek").onclick = () => {weekStart = startOfWeek(new Date()); renderWeek();};
+            render();
+        }
 
-        function openWheel() {
-            renderWheelOptions();
-            wheelResultId = null;
-            $("wheel").textContent = "今天吃什么？";
-            $("wheel").style.transform = "rotate(0deg)";
-            wheelDialog.showModal();
+        function clearBg() {
+            data.profile.bg = "";
+            save();
+            render();
         }
-        function uniqueValues(field) {
-            return [...new Set(recipes.map(r => r[field]).filter(Boolean))].sort();
-        }
-        function uniqueTags() {
-            return [...new Set(recipes.flatMap(r => r.tags || []).filter(Boolean))].sort();
-        }
-        function renderWheelOptions() {
-            const types = [
-                ["all", "全部菜谱"],
-                ["fav", "收藏"],
-                ["category", "指定分类"],
-                ["cuisine", "指定菜系 / 风格"],
-                ["tag", "指定标签"],
-                ["difficulty", "指定难度"],
-                ["stock", "库存可做 / 接近可做"],
-                ["recipe", "指定候选菜谱"]
-            ];
-            $("wheelType").innerHTML = types.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("");
-            updateWheelValues();
-        }
-        function updateWheelValues() {
-            const t = $("wheelType").value;
-            let vals = [];
-            if (t === "category") vals = uniqueValues("category");
-            else if (t === "cuisine") vals = uniqueValues("cuisine");
-            else if (t === "tag") vals = uniqueTags();
-            else if (t === "difficulty") vals = uniqueValues("difficulty");
-            else if (t === "recipe") vals = recipes.map(r => r.name);
-            else vals = ["默认"];
 
-            $("wheelValue").innerHTML = vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
-        }
-        $("wheelType").addEventListener("change", updateWheelValues);
-        $("btnSpin").onclick = () => {
-            const pool = wheelPool();
-            if (!pool.length) return alert("当前范围没有可随机的菜谱");
-            const r = pool[Math.floor(Math.random() * pool.length)];
-            wheelResultId = r.id;
-            $("wheel").style.transform = `rotate(${720 + Math.floor(Math.random() * 720)}deg)`;
-            setTimeout(() => {
-                $("wheel").textContent = r.name;
-            }, 800);
-        };
-        $("btnOpenWheelResult").onclick = () => {
-            if (!wheelResultId) return alert("请先随机一次");
-            jumpToRecipe(wheelResultId);
-        };
-        function wheelPool() {
-            const t = $("wheelType").value;
-            const v = $("wheelValue").value;
-            if (t === "all") return recipes;
-            if (t === "fav") return recipes.filter(r => r.favorite);
-            if (t === "category") return recipes.filter(r => r.category === v);
-            if (t === "cuisine") return recipes.filter(r => r.cuisine === v);
-            if (t === "tag") return recipes.filter(r => (r.tags || []).includes(v));
-            if (t === "difficulty") return recipes.filter(r => r.difficulty === v);
-            if (t === "stock") return recipes.filter(r => inventoryScore(r).score > 0);
-            if (t === "recipe") return recipes.filter(r => r.name === v);
-            return recipes;
+        function saveSetting() {
+            data.settings.theme = $("settingTheme").value;
+            data.settings.fontScale = Number($("settingFont").value) || 1;
+            save();
+            applySettings();
+            render();
         }
 
         function exportData() {
-            const data = {
-                app: "personal-recipe-book",
-                version: 2,
-                exportedAt: new Date().toISOString(),
-                recipes,
-                inventory,
-                weekPlan,
-                settings
-            };
-            const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json"});
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            const date = new Date().toISOString().slice(0, 10);
             a.href = url;
-            a.download = `我的菜谱备份-${date}.json`;
+            a.download = `我的厨房备份-${new Date().toISOString().slice(0, 10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
         }
-        function openImport() {
-            $("importText").value = "";
-            importDialog.showModal();
-        }
-        $("fileImport").addEventListener("change", async e => {
-            const file = e.target.files[0];
+
+        $("importFile").addEventListener("change", async e => {
+            const file = e.target.files?.[0];
             if (!file) return;
-            $("importText").value = await file.text();
-            importDialog.showModal();
-            e.target.value = "";
-        });
-        function doImport() {
-            let data;
+
             try {
-                data = JSON.parse($("importText").value);
-            } catch {
-                alert("JSON 格式不正确");
-                return;
-            }
-
-            const incomingRecipes = Array.isArray(data) ? data : data.recipes;
-            if (!Array.isArray(incomingRecipes)) {
-                alert("没有找到菜谱数据");
-                return;
-            }
-
-            const cleanRecipes = incomingRecipes.map(normalizeRecipe);
-            const mode = $("importMode").value;
-
-            if (mode === "replace") {
-                recipes = cleanRecipes;
-                inventory = data.inventory || [];
-                weekPlan = data.weekPlan || {};
-            } else {
-                const ids = new Set(recipes.map(r => r.id));
-                for (const r of cleanRecipes) {
-                    if (ids.has(r.id)) r.id = uid();
-                    recipes.push(r);
+                const incoming = JSON.parse(await file.text());
+                if (!incoming.recipes || !Array.isArray(incoming.recipes)) {
+                    alert("备份文件格式不正确");
+                    return;
                 }
-                inventory.push(...(data.inventory || []));
-                weekPlan = Object.assign({}, weekPlan, data.weekPlan || {});
+
+                if (!confirm("导入会覆盖当前数据，确定继续吗？")) return;
+
+                data = Object.assign(data, incoming);
+                save();
+                applySettings();
+                render();
+                alert("导入完成");
+            } catch {
+                alert("导入失败，JSON 格式不正确");
+            } finally {
+                e.target.value = "";
             }
-
-            if (data.settings) {
-                settings = Object.assign(settings, data.settings);
-                saveSettings();
-            }
-
-            selectedId = recipes[0]?.id || null;
-            servingNow = getSelected()?.servings || 2;
-            save();
-            closeDialog(importDialog);
-            render();
-            alert("导入完成");
-        }
-        function normalizeRecipe(r) {
-            return {
-                id: r.id || uid(),
-                name: r.name || "未命名菜谱",
-                category: r.category || "",
-                cuisine: r.cuisine || "",
-                aliases: Array.isArray(r.aliases) ? r.aliases : [],
-                tags: Array.isArray(r.tags) ? r.tags : [],
-                favorite: !!r.favorite,
-                time: Number(r.time) || 0,
-                servings: Number(r.servings) || 1,
-                difficulty: r.difficulty || "简单",
-                ingredients: r.ingredients || "",
-                steps: r.steps || "",
-                notes: r.notes || "",
-                images: Array.isArray(r.images) ? r.images : [],
-                stepImages: r.stepImages || {},
-                logs: Array.isArray(r.logs) ? r.logs : [],
-                nutritionManual: r.nutritionManual || null,
-                updatedAt: r.updatedAt || Date.now()
-            };
-        }
-
-        function closeDialog(d) {d.close();}
-        function closeAllDialogs() {
-            document.querySelectorAll("dialog[open]").forEach(d => d.close());
-        }
-
-        $("btnAdd").onclick = () => openEdit();
-        $("btnWheel").onclick = openWheel;
-        $("btnWeek").onclick = openWeek;
-        $("btnInventory").onclick = openInventory;
-        $("btnExport").onclick = exportData;
-        $("btnImport").onclick = openImport;
-        $("btnDoImport").onclick = doImport;
-        $("btnSettings").onclick = () => settingsDialog.showModal();
-
-        $("btnSaveSettings").onclick = () => {
-            settings.theme = $("theme").value;
-            settings.fontScale = Number($("fontScale").value) || 1;
-            settings.wakeLock = $("wakeLock").checked;
-            saveSettings();
-            closeDialog(settingsDialog);
-        };
-
-        $("search").addEventListener("input", renderList);
-        $("filter").addEventListener("change", renderList);
-        $("btnClearSearch").onclick = () => {
-            $("search").value = "";
-            renderList();
-        };
-
-        $("btnPrevStep").onclick = prevStep;
-        $("btnNextStep").onclick = nextStep;
-        $("btnCloseCook").onclick = async () => {
-            await releaseWakeLock();
-            closeDialog(cookDialog);
-        };
-
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible") requestWakeLock();
         });
+
+        function closeDialog(d) {
+            d.close();
+        }
+
+        function escAttr(str = "") {
+            return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+        }
 
         load();
         render();
