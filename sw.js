@@ -3,6 +3,7 @@ const CACHE_NAME = "handybox-v2.1";
 const APP_ASSETS = [
   "./",
   "./bmiCalc.html",
+  "./recipe.html",
   "./cardBox.html",
   "./dice.html",
   "./guandan.html",

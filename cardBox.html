@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -13,6 +14,30 @@
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 
     <style>
+        /* 移动端防止长按选中文本 / 弹出系统菜单 */
+        button,
+        .nav,
+        .player-btn,
+        .draw-card,
+        .identity-box,
+        .badge,
+        .item-title,
+        .actions {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        /* 输入区域仍允许正常选择和编辑 */
+        input,
+        textarea,
+        select {
+            user-select: text;
+            -webkit-user-select: text;
+            -webkit-touch-callout: default;
+        }
+
         :root {
             --bg: #0f172a;
             --panel: #162033;
@@ -580,11 +605,11 @@
             transition: 0.18s ease;
         }
 
-        .switch input:checked + .slider {
+        .switch input:checked+.slider {
             background: var(--primary);
         }
 
-        .switch input:checked + .slider::before {
+        .switch input:checked+.slider::before {
             transform: translateX(20px);
         }
 
@@ -677,6 +702,7 @@
         }
 
         @media (max-width: 410px) {
+
             .player-grid,
             .draw-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -694,381 +720,433 @@
 </head>
 
 <body>
-<div class="app-shell">
-    <header class="topbar">
-        <div class="topbar-main">
-            <div class="brand" onclick="nav('home')">
-                <div class="brand-title">Card Box</div>
-                <div class="brand-subtitle">PWA 子页面 · 竖屏 / 横屏优化版</div>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="topbar-main">
+                <div class="brand" onclick="nav('home')">
+                    <div class="brand-title">Card Box</div>
+                    <div class="brand-subtitle">PWA 子页面 · 竖屏 / 横屏优化版</div>
+                </div>
+
+                <nav class="nav">
+                    <button id="nav-home" onclick="nav('home')">首页</button>
+                    <button id="nav-game" onclick="nav('game')">游戏</button>
+                    <button id="nav-libs" onclick="nav('libraries')">牌库</button>
+                    <button id="nav-decks" onclick="nav('decks')">牌组</button>
+                    <button onclick="openSettings()">设置</button>
+                </nav>
             </div>
+        </header>
 
-            <nav class="nav">
-                <button id="nav-home" onclick="nav('home')">首页</button>
-                <button id="nav-game" onclick="nav('game')">游戏</button>
-                <button id="nav-libs" onclick="nav('libraries')">牌库</button>
-                <button id="nav-decks" onclick="nav('decks')">牌组</button>
-                <button onclick="openSettings()">设置</button>
-            </nav>
-        </div>
-    </header>
+        <main id="app" class="main"></main>
+    </div>
 
-    <main id="app" class="main"></main>
-</div>
+    <script>
+        const STORAGE_KEY = "card_box_pwa_subpage_v2";
 
-<script>
-    const STORAGE_KEY = "card_box_pwa_subpage_v2";
+        const app = {
+            view: "home",
+            modal: null,
+            editFields: null,
+            editLibraryId: null,
+            editCardId: null,
+            editDeckId: null,
+            deckType: "base",
+            deckLibraryId: null,
+            gameStep: "setup",
+            draft: null,
+            selectedPlayerId: null,
+            hostMode: "seat"
+        };
 
-    const app = {
-        view: "home",
-        modal: null,
-        editFields: null,
-        editLibraryId: null,
-        editCardId: null,
-        editDeckId: null,
-        deckType: "base",
-        deckLibraryId: null,
-        gameStep: "setup",
-        draft: null,
-        selectedPlayerId: null,
-        hostMode: "seat"
-    };
+        let data = loadData();
 
-    let data = loadData();
+        let identityTimer = null;
+        let identityCountdownTimer = null;
 
-    function uid(prefix = "id") {
-        return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
-    }
+        function clearIdentityTimers() {
+            if (identityTimer) {
+                clearTimeout(identityTimer);
+                identityTimer = null;
+            }
 
-    function h(value) {
-        return String(value ?? "")
-            .replaceAll("&", "&amp;")
-            .replaceAll("<", "&lt;")
-            .replaceAll(">", "&gt;")
-            .replaceAll('"', "&quot;")
-            .replaceAll("'", "&#039;");
-    }
-
-    function $(id) {
-        return document.getElementById(id);
-    }
-
-    function saveData() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    }
-
-    function loadData() {
-        const raw = localStorage.getItem(STORAGE_KEY);
-
-        if (raw) {
-            try {
-                const parsed = JSON.parse(raw);
-                return migrateData(parsed);
-            } catch (e) {
-                console.warn("数据解析失败，已恢复默认数据。", e);
+            if (identityCountdownTimer) {
+                clearInterval(identityCountdownTimer);
+                identityCountdownTimer = null;
             }
         }
 
-        const initial = createDefaultData();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-        return initial;
-    }
+        function revealIdentityTimed(seconds = 3) {
+            const box = $("identityBox");
+            const btn = $("revealIdentityBtn");
 
-    function migrateData(oldData) {
-        oldData.version = 2;
-        oldData.settings = oldData.settings || {};
-        oldData.settings.enableHistory = oldData.settings.enableHistory === true;
-        oldData.histories = Array.isArray(oldData.histories) ? oldData.histories : [];
-        oldData.libraries = oldData.libraries || [];
-        oldData.cards = oldData.cards || [];
-        oldData.decks = oldData.decks || [];
-        oldData.currentGame = oldData.currentGame || null;
+            if (!box || !btn) return;
 
-        oldData.libraries.forEach(lib => {
-            lib.fields = lib.fields || [];
-            lib.fields.forEach(field => {
-                field.id = field.id || uid("field");
-                field.key = field.key || makeFieldKey(field.label || "field");
-                field.type = field.type || "text";
-                field.options = field.options || "";
-                field.required = field.required === true;
-            });
-        });
+            clearIdentityTimers();
 
-        return oldData;
-    }
+            let left = seconds;
 
-    function createDefaultFields() {
-        return [
-            {
-                id: uid("field"),
-                key: "name",
-                label: "名称",
-                type: "text",
-                required: true,
-                options: ""
-            },
-            {
-                id: uid("field"),
-                key: "type",
-                label: "类型",
-                type: "select",
-                required: false,
-                options: "身份牌,道具牌,事件牌,任务牌"
-            },
-            {
-                id: uid("field"),
-                key: "faction",
-                label: "阵营",
-                type: "select",
-                required: false,
-                options: "好人阵营,狼人阵营,第三方,中立"
-            },
-            {
-                id: uid("field"),
-                key: "description",
-                label: "描述",
-                type: "textarea",
-                required: false,
-                options: ""
-            },
-            {
-                id: uid("field"),
-                key: "icon",
-                label: "图标",
-                type: "text",
-                required: false,
-                options: ""
-            },
-            {
-                id: uid("field"),
-                key: "notes",
-                label: "备注",
-                type: "textarea",
-                required: false,
-                options: ""
+            box.classList.add("show");
+            btn.disabled = true;
+            btn.textContent = `${left}s 后隐藏`;
+
+            identityCountdownTimer = setInterval(() => {
+                left -= 1;
+
+                if (left > 0) {
+                    btn.textContent = `${left}s 后隐藏`;
+                }
+            }, 1000);
+
+            identityTimer = setTimeout(() => {
+                clearIdentityTimers();
+
+                const latestBox = $("identityBox");
+                const latestBtn = $("revealIdentityBtn");
+
+                if (latestBox) latestBox.classList.remove("show");
+
+                if (latestBtn) {
+                    latestBtn.disabled = false;
+                    latestBtn.textContent = "查看身份";
+                }
+            }, seconds * 1000);
+        }
+
+        function uid(prefix = "id") {
+            return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+        }
+
+        function h(value) {
+            return String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function $(id) {
+            return document.getElementById(id);
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadData() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    return migrateData(parsed);
+                } catch (e) {
+                    console.warn("数据解析失败，已恢复默认数据。", e);
+                }
             }
-        ];
-    }
 
-    function createDefaultData() {
-        const libraryId = uid("lib");
-        const fields = createDefaultFields();
+            const initial = createDefaultData();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            return initial;
+        }
 
-        function card(values) {
+        function migrateData(oldData) {
+            oldData.version = 2;
+            oldData.settings = oldData.settings || {};
+            oldData.settings.enableHistory = oldData.settings.enableHistory === true;
+            oldData.histories = Array.isArray(oldData.histories) ? oldData.histories : [];
+            oldData.libraries = oldData.libraries || [];
+            oldData.cards = oldData.cards || [];
+            oldData.decks = oldData.decks || [];
+            oldData.currentGame = oldData.currentGame || null;
+
+            oldData.libraries.forEach(lib => {
+                lib.fields = lib.fields || [];
+                lib.fields.forEach(field => {
+                    field.id = field.id || uid("field");
+                    field.key = field.key || makeFieldKey(field.label || "field");
+                    field.type = field.type || "text";
+                    field.options = field.options || "";
+                    field.required = field.required === true;
+                });
+            });
+
+            return oldData;
+        }
+
+        function createDefaultFields() {
+            return [
+                {
+                    id: uid("field"),
+                    key: "name",
+                    label: "名称",
+                    type: "text",
+                    required: true,
+                    options: ""
+                },
+                {
+                    id: uid("field"),
+                    key: "type",
+                    label: "类型",
+                    type: "select",
+                    required: false,
+                    options: "身份牌,道具牌,事件牌,任务牌"
+                },
+                {
+                    id: uid("field"),
+                    key: "faction",
+                    label: "阵营",
+                    type: "select",
+                    required: false,
+                    options: "好人阵营,狼人阵营,第三方,中立"
+                },
+                {
+                    id: uid("field"),
+                    key: "description",
+                    label: "描述",
+                    type: "textarea",
+                    required: false,
+                    options: ""
+                },
+                {
+                    id: uid("field"),
+                    key: "icon",
+                    label: "图标",
+                    type: "text",
+                    required: false,
+                    options: ""
+                },
+                {
+                    id: uid("field"),
+                    key: "notes",
+                    label: "备注",
+                    type: "textarea",
+                    required: false,
+                    options: ""
+                }
+            ];
+        }
+
+        function createDefaultData() {
+            const libraryId = uid("lib");
+            const fields = createDefaultFields();
+
+            function card(values) {
+                return {
+                    id: uid("card"),
+                    libraryId,
+                    values
+                };
+            }
+
+            const cards = [
+                card({
+                    name: "狼人",
+                    type: "身份牌",
+                    faction: "狼人阵营",
+                    description: "夜晚与其他狼人共同选择一名玩家出局。",
+                    icon: "🐺",
+                    notes: ""
+                }),
+                card({
+                    name: "平民",
+                    type: "身份牌",
+                    faction: "好人阵营",
+                    description: "没有特殊技能，通过发言和投票找出狼人。",
+                    icon: "👤",
+                    notes: ""
+                }),
+                card({
+                    name: "预言家",
+                    type: "身份牌",
+                    faction: "好人阵营",
+                    description: "每晚可以查验一名玩家的阵营。",
+                    icon: "👁️",
+                    notes: ""
+                }),
+                card({
+                    name: "女巫",
+                    type: "身份牌",
+                    faction: "好人阵营",
+                    description: "拥有解药和毒药，通常每瓶药只能使用一次。",
+                    icon: "🧪",
+                    notes: ""
+                }),
+                card({
+                    name: "猎人",
+                    type: "身份牌",
+                    faction: "好人阵营",
+                    description: "死亡时可以带走一名玩家，具体规则由主持人确认。",
+                    icon: "🏹",
+                    notes: ""
+                }),
+                card({
+                    name: "守卫",
+                    type: "身份牌",
+                    faction: "好人阵营",
+                    description: "每晚可以守护一名玩家。",
+                    icon: "🛡️",
+                    notes: ""
+                }),
+                card({
+                    name: "白狼王",
+                    type: "身份牌",
+                    faction: "狼人阵营",
+                    description: "白天自爆时可以带走一名玩家。",
+                    icon: "🐺",
+                    notes: "扩展角色。"
+                }),
+                card({
+                    name: "骑士",
+                    type: "身份牌",
+                    faction: "好人阵营",
+                    description: "白天可以发动决斗，验证一名玩家是否为狼人。",
+                    icon: "⚔️",
+                    notes: "扩展角色。"
+                })
+            ];
+
+            const findId = name => cards.find(c => c.values.name === name).id;
+            const baseDeckId = uid("deck");
+            const extDeckId = uid("deck");
+
             return {
-                id: uid("card"),
-                libraryId,
-                values
+                version: 2,
+                settings: {
+                    enableHistory: false
+                },
+                histories: [],
+                libraries: [
+                    {
+                        id: libraryId,
+                        name: "狼人杀身份牌库",
+                        description: "默认示例牌库。类型和阵营只是建议选项，新增卡牌时可以自由输入新值。",
+                        fields
+                    }
+                ],
+                cards,
+                decks: [
+                    {
+                        id: baseDeckId,
+                        type: "base",
+                        name: "经典狼人杀",
+                        description: "基础身份牌组。",
+                        libraryId,
+                        baseDeckId: null,
+                        cardIds: [
+                            findId("狼人"),
+                            findId("平民"),
+                            findId("预言家"),
+                            findId("女巫"),
+                            findId("猎人"),
+                            findId("守卫")
+                        ],
+                        presets: [
+                            {
+                                name: "6 人局",
+                                playerCount: 6,
+                                counts: {
+                                    [findId("狼人")]: 2,
+                                    [findId("平民")]: 2,
+                                    [findId("预言家")]: 1,
+                                    [findId("女巫")]: 1
+                                }
+                            },
+                            {
+                                name: "8 人局",
+                                playerCount: 8,
+                                counts: {
+                                    [findId("狼人")]: 2,
+                                    [findId("平民")]: 4,
+                                    [findId("预言家")]: 1,
+                                    [findId("女巫")]: 1
+                                }
+                            },
+                            {
+                                name: "10 人局",
+                                playerCount: 10,
+                                counts: {
+                                    [findId("狼人")]: 3,
+                                    [findId("平民")]: 4,
+                                    [findId("预言家")]: 1,
+                                    [findId("女巫")]: 1,
+                                    [findId("猎人")]: 1
+                                }
+                            },
+                            {
+                                name: "12 人局",
+                                playerCount: 12,
+                                counts: {
+                                    [findId("狼人")]: 4,
+                                    [findId("平民")]: 4,
+                                    [findId("预言家")]: 1,
+                                    [findId("女巫")]: 1,
+                                    [findId("猎人")]: 1,
+                                    [findId("守卫")]: 1
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        id: extDeckId,
+                        type: "extension",
+                        name: "狼人杀扩展",
+                        description: "扩展角色示例。",
+                        libraryId,
+                        baseDeckId,
+                        cardIds: [
+                            findId("白狼王"),
+                            findId("骑士")
+                        ],
+                        presets: []
+                    }
+                ],
+                currentGame: null
             };
         }
 
-        const cards = [
-            card({
-                name: "狼人",
-                type: "身份牌",
-                faction: "狼人阵营",
-                description: "夜晚与其他狼人共同选择一名玩家出局。",
-                icon: "🐺",
-                notes: ""
-            }),
-            card({
-                name: "平民",
-                type: "身份牌",
-                faction: "好人阵营",
-                description: "没有特殊技能，通过发言和投票找出狼人。",
-                icon: "👤",
-                notes: ""
-            }),
-            card({
-                name: "预言家",
-                type: "身份牌",
-                faction: "好人阵营",
-                description: "每晚可以查验一名玩家的阵营。",
-                icon: "👁️",
-                notes: ""
-            }),
-            card({
-                name: "女巫",
-                type: "身份牌",
-                faction: "好人阵营",
-                description: "拥有解药和毒药，通常每瓶药只能使用一次。",
-                icon: "🧪",
-                notes: ""
-            }),
-            card({
-                name: "猎人",
-                type: "身份牌",
-                faction: "好人阵营",
-                description: "死亡时可以带走一名玩家，具体规则由主持人确认。",
-                icon: "🏹",
-                notes: ""
-            }),
-            card({
-                name: "守卫",
-                type: "身份牌",
-                faction: "好人阵营",
-                description: "每晚可以守护一名玩家。",
-                icon: "🛡️",
-                notes: ""
-            }),
-            card({
-                name: "白狼王",
-                type: "身份牌",
-                faction: "狼人阵营",
-                description: "白天自爆时可以带走一名玩家。",
-                icon: "🐺",
-                notes: "扩展角色。"
-            }),
-            card({
-                name: "骑士",
-                type: "身份牌",
-                faction: "好人阵营",
-                description: "白天可以发动决斗，验证一名玩家是否为狼人。",
-                icon: "⚔️",
-                notes: "扩展角色。"
-            })
-        ];
-
-        const findId = name => cards.find(c => c.values.name === name).id;
-        const baseDeckId = uid("deck");
-        const extDeckId = uid("deck");
-
-        return {
-            version: 2,
-            settings: {
-                enableHistory: false
-            },
-            histories: [],
-            libraries: [
-                {
-                    id: libraryId,
-                    name: "狼人杀身份牌库",
-                    description: "默认示例牌库。类型和阵营只是建议选项，新增卡牌时可以自由输入新值。",
-                    fields
-                }
-            ],
-            cards,
-            decks: [
-                {
-                    id: baseDeckId,
-                    type: "base",
-                    name: "经典狼人杀",
-                    description: "基础身份牌组。",
-                    libraryId,
-                    baseDeckId: null,
-                    cardIds: [
-                        findId("狼人"),
-                        findId("平民"),
-                        findId("预言家"),
-                        findId("女巫"),
-                        findId("猎人"),
-                        findId("守卫")
-                    ],
-                    presets: [
-                        {
-                            name: "6 人局",
-                            playerCount: 6,
-                            counts: {
-                                [findId("狼人")]: 2,
-                                [findId("平民")]: 2,
-                                [findId("预言家")]: 1,
-                                [findId("女巫")]: 1
-                            }
-                        },
-                        {
-                            name: "8 人局",
-                            playerCount: 8,
-                            counts: {
-                                [findId("狼人")]: 2,
-                                [findId("平民")]: 4,
-                                [findId("预言家")]: 1,
-                                [findId("女巫")]: 1
-                            }
-                        },
-                        {
-                            name: "10 人局",
-                            playerCount: 10,
-                            counts: {
-                                [findId("狼人")]: 3,
-                                [findId("平民")]: 4,
-                                [findId("预言家")]: 1,
-                                [findId("女巫")]: 1,
-                                [findId("猎人")]: 1
-                            }
-                        },
-                        {
-                            name: "12 人局",
-                            playerCount: 12,
-                            counts: {
-                                [findId("狼人")]: 4,
-                                [findId("平民")]: 4,
-                                [findId("预言家")]: 1,
-                                [findId("女巫")]: 1,
-                                [findId("猎人")]: 1,
-                                [findId("守卫")]: 1
-                            }
-                        }
-                    ]
-                },
-                {
-                    id: extDeckId,
-                    type: "extension",
-                    name: "狼人杀扩展",
-                    description: "扩展角色示例。",
-                    libraryId,
-                    baseDeckId,
-                    cardIds: [
-                        findId("白狼王"),
-                        findId("骑士")
-                    ],
-                    presets: []
-                }
-            ],
-            currentGame: null
-        };
-    }
-
-    function nav(view) {
-        app.view = view;
-        app.modal = null;
-        render();
-        window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    function render() {
-        const root = $("app");
-
-        if (app.view === "home") root.innerHTML = renderHome();
-        if (app.view === "game") root.innerHTML = renderGame();
-        if (app.view === "libraries") root.innerHTML = renderLibraries();
-        if (app.view === "decks") root.innerHTML = renderDecks();
-
-        setActiveNav();
-
-        if (app.modal) {
-            root.insertAdjacentHTML("beforeend", renderModal(app.modal));
+        function nav(view) {
+            app.view = view;
+            app.modal = null;
+            render();
+            window.scrollTo({top: 0, behavior: "smooth"});
         }
-    }
 
-    function setActiveNav() {
-        ["home", "game", "libs", "decks"].forEach(x => {
-            const el = $("nav-" + x);
-            if (el) el.classList.remove("btn-primary");
-        });
+        function render() {
+            const root = $("app");
 
-        const map = {
-            home: "home",
-            game: "game",
-            libraries: "libs",
-            decks: "decks"
-        };
+            if (app.view === "home") root.innerHTML = renderHome();
+            if (app.view === "game") root.innerHTML = renderGame();
+            if (app.view === "libraries") root.innerHTML = renderLibraries();
+            if (app.view === "decks") root.innerHTML = renderDecks();
 
-        const active = $("nav-" + map[app.view]);
-        if (active) active.classList.add("btn-primary");
-    }
+            setActiveNav();
 
-    function renderModal(modal) {
-        return `
+            if (app.modal) {
+                root.insertAdjacentHTML("beforeend", renderModal(app.modal));
+            }
+        }
+
+        function setActiveNav() {
+            ["home", "game", "libs", "decks"].forEach(x => {
+                const el = $("nav-" + x);
+                if (el) el.classList.remove("btn-primary");
+            });
+
+            const map = {
+                home: "home",
+                game: "game",
+                libraries: "libs",
+                decks: "decks"
+            };
+
+            const active = $("nav-" + map[app.view]);
+            if (active) active.classList.add("btn-primary");
+        }
+
+        function renderModal(modal) {
+            return `
             <div class="modal-backdrop" onclick="backdropClose(event)">
                 <section class="modal" role="dialog" aria-modal="true">
                     <div class="modal-head">
@@ -1082,101 +1160,102 @@
                 </section>
             </div>
         `;
-    }
+        }
 
-    function backdropClose(event) {
-        if (event.target.classList.contains("modal-backdrop")) closeModal();
-    }
+        function backdropClose(event) {
+            if (event.target.classList.contains("modal-backdrop")) closeModal();
+        }
 
-    function closeModal() {
-        app.modal = null;
-        render();
-    }
+        function closeModal() {
+            clearIdentityTimers();
+            app.modal = null;
+            render();
+        }
 
-    function openModal(title, body, footer = "") {
-        app.modal = { title, body, footer };
-        render();
-    }
+        function openModal(title, body, footer = "") {
+            app.modal = {title, body, footer};
+            render();
+        }
 
-    function getLibrary(id) {
-        return data.libraries.find(x => x.id === id);
-    }
+        function getLibrary(id) {
+            return data.libraries.find(x => x.id === id);
+        }
 
-    function getCard(id) {
-        return data.cards.find(x => x.id === id);
-    }
+        function getCard(id) {
+            return data.cards.find(x => x.id === id);
+        }
 
-    function getDeck(id) {
-        return data.decks.find(x => x.id === id);
-    }
+        function getDeck(id) {
+            return data.decks.find(x => x.id === id);
+        }
 
-    function cardsByLibrary(libraryId) {
-        return data.cards.filter(c => c.libraryId === libraryId);
-    }
+        function cardsByLibrary(libraryId) {
+            return data.cards.filter(c => c.libraryId === libraryId);
+        }
 
-    function cardName(card) {
-        return card?.values?.name || "未命名卡牌";
-    }
+        function cardName(card) {
+            return card?.values?.name || "未命名卡牌";
+        }
 
-    function cardType(card) {
-        return card?.values?.type || "";
-    }
+        function cardType(card) {
+            return card?.values?.type || "";
+        }
 
-    function cardFaction(card) {
-        return card?.values?.faction || "";
-    }
+        function cardFaction(card) {
+            return card?.values?.faction || "";
+        }
 
-    function cardDesc(card) {
-        return card?.values?.description || "";
-    }
+        function cardDesc(card) {
+            return card?.values?.description || "";
+        }
 
-    function cardIcon(card) {
-        return card?.values?.icon || "🃏";
-    }
+        function cardIcon(card) {
+            return card?.values?.icon || "🃏";
+        }
 
-    function fieldTypeName(type) {
-        return {
-            text: "文本",
-            textarea: "长文本",
-            select: "建议选项",
-            number: "数字",
-            boolean: "是否"
-        }[type] || type;
-    }
+        function fieldTypeName(type) {
+            return {
+                text: "文本",
+                textarea: "长文本",
+                select: "建议选项",
+                number: "数字",
+                boolean: "是否"
+            }[type] || type;
+        }
 
-    function optionArray(options) {
-        return String(options || "")
-            .split(",")
-            .map(x => x.trim())
-            .filter(Boolean);
-    }
+        function optionArray(options) {
+            return String(options || "")
+                .split(",")
+                .map(x => x.trim())
+                .filter(Boolean);
+        }
 
-    function makeFieldKey(label) {
-        return "field_" + String(label || "custom")
-            .toLowerCase()
-            .replace(/[^\w\u4e00-\u9fa5]+/g, "_")
-            .slice(0, 18) + "_" + Math.random().toString(36).slice(2, 5);
-    }
+        function makeFieldKey(label) {
+            return "field_" + String(label || "custom")
+                .toLowerCase()
+                .replace(/[^\w\u4e00-\u9fa5]+/g, "_")
+                .slice(0, 18) + "_" + Math.random().toString(36).slice(2, 5);
+        }
 
-    function logAction(action, detail = {}) {
-        if (!data.settings?.enableHistory) return;
+        function logAction(action, detail = {}) {
+            if (!data.settings?.enableHistory) return;
 
-        data.histories.unshift({
-            id: uid("his"),
-            at: new Date().toISOString(),
-            action,
-            detail
-        });
+            data.histories.unshift({
+                id: uid("his"),
+                at: new Date().toISOString(),
+                action,
+                detail
+            });
 
-        data.histories = data.histories.slice(0, 300);
-        saveData();
-    }
+            data.histories = data.histories.slice(0, 300);
+            saveData();
+        }
 
-    function renderHome() {
-        const game = data.currentGame;
-        const drawn = game ? game.players.filter(p => p.drawnCardId).length : 0;
+        function renderHome() {
+            const game = data.currentGame;
+            const drawn = game ? game.players.filter(p => p.drawnCardId).length : 0;
 
-        return `
+            return `
             <section class="screen">
                 <div class="panel">
                     <div class="panel-header">
@@ -1235,10 +1314,10 @@
                 </div>
             </section>
         `;
-    }
+        }
 
-    function renderLibraries() {
-        return `
+        function renderLibraries() {
+            return `
             <section class="screen">
                 <div class="panel">
                     <div class="panel-header">
@@ -1271,12 +1350,12 @@
                 </div>
             </section>
         `;
-    }
+        }
 
-    function renderLibraryItem(lib) {
-        const count = cardsByLibrary(lib.id).length;
+        function renderLibraryItem(lib) {
+            const count = cardsByLibrary(lib.id).length;
 
-        return `
+            return `
             <div class="item">
                 <div class="item-title">
                     ${h(lib.name)}
@@ -1292,17 +1371,17 @@
                 </div>
             </div>
         `;
-    }
+        }
 
-    function openLibraryDetail(libraryId) {
-        const lib = getLibrary(libraryId);
-        if (!lib) return;
+        function openLibraryDetail(libraryId) {
+            const lib = getLibrary(libraryId);
+            if (!lib) return;
 
-        const cards = cardsByLibrary(libraryId);
+            const cards = cardsByLibrary(libraryId);
 
-        openModal(
-            lib.name,
-            `
+            openModal(
+                lib.name,
+                `
                 <div class="item">
                     <div class="item-title">字段结构</div>
                     <div class="item-meta">
@@ -1338,30 +1417,30 @@
                     </div>
                 `}
             `,
-            `
+                `
                 <button onclick="openCardForm('${libraryId}')">新增卡牌</button>
                 <button class="btn-primary" onclick="openLibraryForm('${libraryId}')">编辑字段</button>
             `
-        );
-    }
+            );
+        }
 
-    function openLibraryForm(libraryId = null) {
-        const lib = libraryId ? getLibrary(libraryId) : null;
-        app.editLibraryId = libraryId;
-        app.editFields = lib ? JSON.parse(JSON.stringify(lib.fields)) : createDefaultFields();
+        function openLibraryForm(libraryId = null) {
+            const lib = libraryId ? getLibrary(libraryId) : null;
+            app.editLibraryId = libraryId;
+            app.editFields = lib ? JSON.parse(JSON.stringify(lib.fields)) : createDefaultFields();
 
-        openModal(
-            lib ? "编辑牌库结构" : "新建牌库",
-            renderLibraryFormBody(lib),
-            `
+            openModal(
+                lib ? "编辑牌库结构" : "新建牌库",
+                renderLibraryFormBody(lib),
+                `
                 <button onclick="closeModal()">取消</button>
                 <button class="btn-primary" onclick="saveLibraryForm()">保存</button>
             `
-        );
-    }
+            );
+        }
 
-    function renderLibraryFormBody(lib) {
-        return `
+        function renderLibraryFormBody(lib) {
+            return `
             <div class="form-grid">
                 <div>
                     <label>牌库名称</label>
@@ -1416,119 +1495,119 @@
                 <button onclick="addEditField()">添加字段</button>
             </div>
         `;
-    }
-
-    function collectEditFields() {
-        if (!app.editFields) return;
-
-        app.editFields = app.editFields.map((f, i) => ({
-            ...f,
-            label: $(`field_label_${i}`)?.value.trim() || f.label,
-            type: $(`field_type_${i}`)?.value || f.type,
-            required: $(`field_required_${i}`)?.value === "true",
-            options: $(`field_options_${i}`)?.value.trim() || ""
-        }));
-    }
-
-    function addEditField() {
-        collectEditFields();
-
-        app.editFields.push({
-            id: uid("field"),
-            key: makeFieldKey("自定义字段"),
-            label: "自定义字段",
-            type: "text",
-            required: false,
-            options: ""
-        });
-
-        const lib = app.editLibraryId ? getLibrary(app.editLibraryId) : null;
-        app.modal.body = renderLibraryFormBody(lib);
-        render();
-    }
-
-    function removeEditField(index) {
-        collectEditFields();
-
-        if (app.editFields.length <= 1) {
-            alert("至少保留一个字段。");
-            return;
         }
 
-        app.editFields.splice(index, 1);
+        function collectEditFields() {
+            if (!app.editFields) return;
 
-        const lib = app.editLibraryId ? getLibrary(app.editLibraryId) : null;
-        app.modal.body = renderLibraryFormBody(lib);
-        render();
-    }
-
-    function saveLibraryForm() {
-        collectEditFields();
-
-        const name = $("libName").value.trim();
-        const description = $("libDesc").value.trim();
-
-        if (!name) {
-            alert("请填写牌库名称。");
-            return;
+            app.editFields = app.editFields.map((f, i) => ({
+                ...f,
+                label: $(`field_label_${i}`)?.value.trim() || f.label,
+                type: $(`field_type_${i}`)?.value || f.type,
+                required: $(`field_required_${i}`)?.value === "true",
+                options: $(`field_options_${i}`)?.value.trim() || ""
+            }));
         }
 
-        if (!app.editFields.length) {
-            alert("请至少添加一个字段。");
-            return;
+        function addEditField() {
+            collectEditFields();
+
+            app.editFields.push({
+                id: uid("field"),
+                key: makeFieldKey("自定义字段"),
+                label: "自定义字段",
+                type: "text",
+                required: false,
+                options: ""
+            });
+
+            const lib = app.editLibraryId ? getLibrary(app.editLibraryId) : null;
+            app.modal.body = renderLibraryFormBody(lib);
+            render();
         }
 
-        if (app.editLibraryId) {
-            const lib = getLibrary(app.editLibraryId);
-            lib.name = name;
-            lib.description = description;
-            lib.fields = app.editFields;
-            logAction("编辑牌库", { libraryId: lib.id, name });
-        } else {
-            const lib = {
-                id: uid("lib"),
-                name,
-                description,
-                fields: app.editFields
-            };
-            data.libraries.push(lib);
-            logAction("新建牌库", { libraryId: lib.id, name });
+        function removeEditField(index) {
+            collectEditFields();
+
+            if (app.editFields.length <= 1) {
+                alert("至少保留一个字段。");
+                return;
+            }
+
+            app.editFields.splice(index, 1);
+
+            const lib = app.editLibraryId ? getLibrary(app.editLibraryId) : null;
+            app.modal.body = renderLibraryFormBody(lib);
+            render();
         }
 
-        app.editFields = null;
-        app.editLibraryId = null;
-        saveData();
-        closeModal();
-    }
+        function saveLibraryForm() {
+            collectEditFields();
 
-    function deleteLibrary(libraryId) {
-        const lib = getLibrary(libraryId);
-        if (!lib) return;
+            const name = $("libName").value.trim();
+            const description = $("libDesc").value.trim();
 
-        const cardCount = data.cards.filter(c => c.libraryId === libraryId).length;
-        const deckCount = data.decks.filter(d => d.libraryId === libraryId).length;
+            if (!name) {
+                alert("请填写牌库名称。");
+                return;
+            }
 
-        if (!confirm(`确定删除「${lib.name}」吗？\n相关卡牌 ${cardCount} 张、牌组 ${deckCount} 个也会删除。`)) return;
+            if (!app.editFields.length) {
+                alert("请至少添加一个字段。");
+                return;
+            }
 
-        data.libraries = data.libraries.filter(x => x.id !== libraryId);
-        data.cards = data.cards.filter(x => x.libraryId !== libraryId);
-        data.decks = data.decks.filter(x => x.libraryId !== libraryId);
+            if (app.editLibraryId) {
+                const lib = getLibrary(app.editLibraryId);
+                lib.name = name;
+                lib.description = description;
+                lib.fields = app.editFields;
+                logAction("编辑牌库", {libraryId: lib.id, name});
+            } else {
+                const lib = {
+                    id: uid("lib"),
+                    name,
+                    description,
+                    fields: app.editFields
+                };
+                data.libraries.push(lib);
+                logAction("新建牌库", {libraryId: lib.id, name});
+            }
 
-        logAction("删除牌库", { libraryId, name: lib.name });
-        saveData();
-        closeModal();
-    }
+            app.editFields = null;
+            app.editLibraryId = null;
+            saveData();
+            closeModal();
+        }
 
-    function openCardForm(libraryId, cardId = null) {
-        const lib = getLibrary(libraryId);
-        if (!lib) return;
+        function deleteLibrary(libraryId) {
+            const lib = getLibrary(libraryId);
+            if (!lib) return;
 
-        const card = cardId ? getCard(cardId) : null;
-        app.editCardId = cardId;
+            const cardCount = data.cards.filter(c => c.libraryId === libraryId).length;
+            const deckCount = data.decks.filter(d => d.libraryId === libraryId).length;
 
-        openModal(
-            card ? "编辑卡牌" : "新增卡牌",
-            `
+            if (!confirm(`确定删除「${lib.name}」吗？\n相关卡牌 ${cardCount} 张、牌组 ${deckCount} 个也会删除。`)) return;
+
+            data.libraries = data.libraries.filter(x => x.id !== libraryId);
+            data.cards = data.cards.filter(x => x.libraryId !== libraryId);
+            data.decks = data.decks.filter(x => x.libraryId !== libraryId);
+
+            logAction("删除牌库", {libraryId, name: lib.name});
+            saveData();
+            closeModal();
+        }
+
+        function openCardForm(libraryId, cardId = null) {
+            const lib = getLibrary(libraryId);
+            if (!lib) return;
+
+            const card = cardId ? getCard(cardId) : null;
+            app.editCardId = cardId;
+
+            openModal(
+                card ? "编辑卡牌" : "新增卡牌",
+                `
                 <div class="notice">
                     类型、阵营等「建议选项」可以直接输入新值，不再固定限制。
                 </div>
@@ -1539,31 +1618,31 @@
                     ${lib.fields.map(field => renderCardInput(field, card?.values?.[field.key])).join("")}
                 </div>
             `,
-            `
+                `
                 <button onclick="openLibraryDetail('${libraryId}')">返回详情</button>
                 <button class="btn-primary" onclick="saveCard('${libraryId}')">保存卡牌</button>
             `
-        );
-    }
+            );
+        }
 
-    function renderCardInput(field, value) {
-        const id = `card_${field.key}`;
-        const v = value ?? "";
+        function renderCardInput(field, value) {
+            const id = `card_${field.key}`;
+            const v = value ?? "";
 
-        if (field.type === "textarea") {
-            return `
+            if (field.type === "textarea") {
+                return `
                 <div>
                     <label>${h(field.label)}${field.required ? " *" : ""}</label>
                     <textarea id="${id}">${h(v)}</textarea>
                 </div>
             `;
-        }
+            }
 
-        if (field.type === "select") {
-            const datalistId = `list_${field.key}`;
-            const options = optionArray(field.options);
+            if (field.type === "select") {
+                const datalistId = `list_${field.key}`;
+                const options = optionArray(field.options);
 
-            return `
+                return `
                 <div>
                     <label>${h(field.label)}${field.required ? " *" : ""}</label>
                     <input id="${id}" list="${datalistId}" value="${h(v)}" placeholder="可选择，也可直接输入新值" />
@@ -1572,10 +1651,10 @@
                     </datalist>
                 </div>
             `;
-        }
+            }
 
-        if (field.type === "boolean") {
-            return `
+            if (field.type === "boolean") {
+                return `
                 <div>
                     <label>${h(field.label)}${field.required ? " *" : ""}</label>
                     <select id="${id}">
@@ -1584,105 +1663,105 @@
                     </select>
                 </div>
             `;
-        }
+            }
 
-        if (field.type === "number") {
-            return `
+            if (field.type === "number") {
+                return `
                 <div>
                     <label>${h(field.label)}${field.required ? " *" : ""}</label>
                     <input id="${id}" type="number" value="${h(v)}" />
                 </div>
             `;
-        }
+            }
 
-        return `
+            return `
             <div>
                 <label>${h(field.label)}${field.required ? " *" : ""}</label>
                 <input id="${id}" value="${h(v)}" />
             </div>
         `;
-    }
+        }
 
-    function saveCard(libraryId) {
-        const lib = getLibrary(libraryId);
-        if (!lib) return;
+        function saveCard(libraryId) {
+            const lib = getLibrary(libraryId);
+            if (!lib) return;
 
-        const values = {};
+            const values = {};
 
-        for (const field of lib.fields) {
-            const value = $(`card_${field.key}`)?.value.trim() || "";
+            for (const field of lib.fields) {
+                const value = $(`card_${field.key}`)?.value.trim() || "";
 
-            if (field.required && !value) {
-                alert(`请填写必填字段：${field.label}`);
-                return;
-            }
+                if (field.required && !value) {
+                    alert(`请填写必填字段：${field.label}`);
+                    return;
+                }
 
-            values[field.key] = value;
+                values[field.key] = value;
 
-            if (field.type === "select" && value) {
-                const options = optionArray(field.options);
-                if (!options.includes(value)) {
-                    options.push(value);
-                    field.options = options.join(",");
+                if (field.type === "select" && value) {
+                    const options = optionArray(field.options);
+                    if (!options.includes(value)) {
+                        options.push(value);
+                        field.options = options.join(",");
+                    }
                 }
             }
+
+            if (app.editCardId) {
+                const card = getCard(app.editCardId);
+                card.values = values;
+                logAction("编辑卡牌", {cardId: card.id, name: cardName(card)});
+            } else {
+                const card = {
+                    id: uid("card"),
+                    libraryId,
+                    values
+                };
+                data.cards.push(card);
+                logAction("新增卡牌", {cardId: card.id, name: cardName(card)});
+            }
+
+            saveData();
+            app.editCardId = null;
+            openLibraryDetail(libraryId);
         }
 
-        if (app.editCardId) {
-            const card = getCard(app.editCardId);
-            card.values = values;
-            logAction("编辑卡牌", { cardId: card.id, name: cardName(card) });
-        } else {
-            const card = {
-                id: uid("card"),
-                libraryId,
-                values
-            };
-            data.cards.push(card);
-            logAction("新增卡牌", { cardId: card.id, name: cardName(card) });
+        function duplicateCard(cardId) {
+            const card = getCard(cardId);
+            if (!card) return;
+
+            const copy = JSON.parse(JSON.stringify(card));
+            copy.id = uid("card");
+            copy.values.name = `${copy.values.name || "未命名"} 副本`;
+
+            data.cards.push(copy);
+            logAction("复制卡牌", {from: cardId, to: copy.id});
+            saveData();
+            openLibraryDetail(card.libraryId);
         }
 
-        saveData();
-        app.editCardId = null;
-        openLibraryDetail(libraryId);
-    }
+        function deleteCard(cardId) {
+            const card = getCard(cardId);
+            if (!card) return;
 
-    function duplicateCard(cardId) {
-        const card = getCard(cardId);
-        if (!card) return;
+            if (!confirm(`确定删除卡牌「${cardName(card)}」吗？`)) return;
 
-        const copy = JSON.parse(JSON.stringify(card));
-        copy.id = uid("card");
-        copy.values.name = `${copy.values.name || "未命名"} 副本`;
+            data.cards = data.cards.filter(c => c.id !== cardId);
+            data.decks.forEach(deck => {
+                deck.cardIds = deck.cardIds.filter(id => id !== cardId);
+                deck.presets?.forEach(p => delete p.counts[cardId]);
+            });
 
-        data.cards.push(copy);
-        logAction("复制卡牌", { from: cardId, to: copy.id });
-        saveData();
-        openLibraryDetail(card.libraryId);
-    }
+            logAction("删除卡牌", {cardId, name: cardName(card)});
+            saveData();
+            openLibraryDetail(card.libraryId);
+        }
 
-    function deleteCard(cardId) {
-        const card = getCard(cardId);
-        if (!card) return;
+        function renderDecks() {
+            const baseDecks = data.decks.filter(d => d.type === "base");
+            const extDecks = data.decks.filter(d => d.type === "extension");
 
-        if (!confirm(`确定删除卡牌「${cardName(card)}」吗？`)) return;
-
-        data.cards = data.cards.filter(c => c.id !== cardId);
-        data.decks.forEach(deck => {
-            deck.cardIds = deck.cardIds.filter(id => id !== cardId);
-            deck.presets?.forEach(p => delete p.counts[cardId]);
-        });
-
-        logAction("删除卡牌", { cardId, name: cardName(card) });
-        saveData();
-        openLibraryDetail(card.libraryId);
-    }
-
-    function renderDecks() {
-        const baseDecks = data.decks.filter(d => d.type === "base");
-        const extDecks = data.decks.filter(d => d.type === "extension");
-
-        return `
+            return `
             <section class="screen">
                 <div class="panel">
                     <div class="panel-header">
@@ -1716,13 +1795,13 @@
                 </div>
             </section>
         `;
-    }
+        }
 
-    function renderDeckItem(deck) {
-        const lib = getLibrary(deck.libraryId);
-        const base = deck.baseDeckId ? getDeck(deck.baseDeckId) : null;
+        function renderDeckItem(deck) {
+            const lib = getLibrary(deck.libraryId);
+            const base = deck.baseDeckId ? getDeck(deck.baseDeckId) : null;
 
-        return `
+            return `
             <div class="item">
                 <div class="item-title">
                     ${h(deck.name)}
@@ -1740,38 +1819,38 @@
                 </div>
             </div>
         `;
-    }
-
-    function openDeckForm(type, deckId = null) {
-        if (!data.libraries.length) {
-            alert("请先创建牌库。");
-            nav("libraries");
-            return;
         }
 
-        const deck = deckId ? getDeck(deckId) : null;
-        app.editDeckId = deckId;
-        app.deckType = deck?.type || type;
-        app.deckLibraryId = deck?.libraryId || data.libraries[0].id;
+        function openDeckForm(type, deckId = null) {
+            if (!data.libraries.length) {
+                alert("请先创建牌库。");
+                nav("libraries");
+                return;
+            }
 
-        openModal(
-            deck ? "编辑牌组" : "新建牌组",
-            renderDeckFormBody(deck),
-            `
+            const deck = deckId ? getDeck(deckId) : null;
+            app.editDeckId = deckId;
+            app.deckType = deck?.type || type;
+            app.deckLibraryId = deck?.libraryId || data.libraries[0].id;
+
+            openModal(
+                deck ? "编辑牌组" : "新建牌组",
+                renderDeckFormBody(deck),
+                `
                 <button onclick="closeModal()">取消</button>
                 <button class="btn-primary" onclick="saveDeck()">保存牌组</button>
             `
-        );
-    }
+            );
+        }
 
-    function renderDeckFormBody(deck) {
-        const type = app.deckType;
-        const lib = getLibrary(app.deckLibraryId) || data.libraries[0];
-        const cards = lib ? cardsByLibrary(lib.id) : [];
-        const selected = deck?.cardIds || [];
-        const baseDecks = data.decks.filter(d => d.type === "base" && d.libraryId === lib.id && d.id !== deck?.id);
+        function renderDeckFormBody(deck) {
+            const type = app.deckType;
+            const lib = getLibrary(app.deckLibraryId) || data.libraries[0];
+            const cards = lib ? cardsByLibrary(lib.id) : [];
+            const selected = deck?.cardIds || [];
+            const baseDecks = data.decks.filter(d => d.type === "base" && d.libraryId === lib.id && d.id !== deck?.id);
 
-        return `
+            return `
             <div class="form-grid">
                 <div class="form-row">
                     <div>
@@ -1828,105 +1907,105 @@
                 </div>
             </div>
         `;
-    }
-
-    function changeDeckLibrary(libraryId) {
-        app.deckLibraryId = libraryId;
-        const deck = app.editDeckId ? getDeck(app.editDeckId) : null;
-        app.modal.body = renderDeckFormBody(deck);
-        render();
-    }
-
-    function saveDeck() {
-        const name = $("deckName").value.trim();
-        const description = $("deckDesc").value.trim();
-        const libraryId = $("deckLib").value;
-        const cardIds = Array.from(document.querySelectorAll(".deck-card:checked")).map(x => x.value);
-        const type = app.deckType;
-        const baseDeckId = type === "extension" ? ($("deckBase")?.value || null) : null;
-
-        if (!name) {
-            alert("请填写牌组名称。");
-            return;
         }
 
-        if (!cardIds.length) {
-            alert("请至少选择一张卡牌。");
-            return;
+        function changeDeckLibrary(libraryId) {
+            app.deckLibraryId = libraryId;
+            const deck = app.editDeckId ? getDeck(app.editDeckId) : null;
+            app.modal.body = renderDeckFormBody(deck);
+            render();
         }
 
-        if (app.editDeckId) {
-            const deck = getDeck(app.editDeckId);
-            deck.name = name;
-            deck.description = description;
-            deck.cardIds = cardIds;
-            deck.baseDeckId = baseDeckId;
-            logAction("编辑牌组", { deckId: deck.id, name });
-        } else {
-            const deck = {
-                id: uid("deck"),
-                type,
-                name,
-                description,
-                libraryId,
-                baseDeckId,
-                cardIds,
-                presets: []
-            };
-            data.decks.push(deck);
-            logAction("新建牌组", { deckId: deck.id, name });
+        function saveDeck() {
+            const name = $("deckName").value.trim();
+            const description = $("deckDesc").value.trim();
+            const libraryId = $("deckLib").value;
+            const cardIds = Array.from(document.querySelectorAll(".deck-card:checked")).map(x => x.value);
+            const type = app.deckType;
+            const baseDeckId = type === "extension" ? ($("deckBase")?.value || null) : null;
+
+            if (!name) {
+                alert("请填写牌组名称。");
+                return;
+            }
+
+            if (!cardIds.length) {
+                alert("请至少选择一张卡牌。");
+                return;
+            }
+
+            if (app.editDeckId) {
+                const deck = getDeck(app.editDeckId);
+                deck.name = name;
+                deck.description = description;
+                deck.cardIds = cardIds;
+                deck.baseDeckId = baseDeckId;
+                logAction("编辑牌组", {deckId: deck.id, name});
+            } else {
+                const deck = {
+                    id: uid("deck"),
+                    type,
+                    name,
+                    description,
+                    libraryId,
+                    baseDeckId,
+                    cardIds,
+                    presets: []
+                };
+                data.decks.push(deck);
+                logAction("新建牌组", {deckId: deck.id, name});
+            }
+
+            saveData();
+            closeModal();
         }
 
-        saveData();
-        closeModal();
-    }
+        function duplicateDeck(deckId) {
+            const deck = getDeck(deckId);
+            if (!deck) return;
 
-    function duplicateDeck(deckId) {
-        const deck = getDeck(deckId);
-        if (!deck) return;
+            const copy = JSON.parse(JSON.stringify(deck));
+            copy.id = uid("deck");
+            copy.name = `${copy.name} 副本`;
 
-        const copy = JSON.parse(JSON.stringify(deck));
-        copy.id = uid("deck");
-        copy.name = `${copy.name} 副本`;
-
-        data.decks.push(copy);
-        logAction("复制牌组", { from: deckId, to: copy.id });
-        saveData();
-        render();
-    }
-
-    function deleteDeck(deckId) {
-        const deck = getDeck(deckId);
-        if (!deck) return;
-
-        if (!confirm(`确定删除牌组「${deck.name}」吗？`)) return;
-
-        data.decks = data.decks.filter(d => d.id !== deckId);
-        data.decks.forEach(d => {
-            if (d.baseDeckId === deckId) d.baseDeckId = null;
-        });
-
-        logAction("删除牌组", { deckId, name: deck.name });
-        saveData();
-        render();
-    }
-
-    function startGameSetup() {
-        app.gameStep = "setup";
-        app.draft = null;
-        nav("game");
-    }
-
-    function renderGame() {
-        if (data.currentGame) return renderCurrentGame();
-
-        if (app.gameStep === "config" && app.draft) {
-            return renderGameConfig();
+            data.decks.push(copy);
+            logAction("复制牌组", {from: deckId, to: copy.id});
+            saveData();
+            render();
         }
 
-        const baseDecks = data.decks.filter(d => d.type === "base");
+        function deleteDeck(deckId) {
+            const deck = getDeck(deckId);
+            if (!deck) return;
 
-        return `
+            if (!confirm(`确定删除牌组「${deck.name}」吗？`)) return;
+
+            data.decks = data.decks.filter(d => d.id !== deckId);
+            data.decks.forEach(d => {
+                if (d.baseDeckId === deckId) d.baseDeckId = null;
+            });
+
+            logAction("删除牌组", {deckId, name: deck.name});
+            saveData();
+            render();
+        }
+
+        function startGameSetup() {
+            app.gameStep = "setup";
+            app.draft = null;
+            nav("game");
+        }
+
+        function renderGame() {
+            if (data.currentGame) return renderCurrentGame();
+
+            if (app.gameStep === "config" && app.draft) {
+                return renderGameConfig();
+            }
+
+            const baseDecks = data.decks.filter(d => d.type === "base");
+
+            return `
             <section class="screen">
                 <div class="panel">
                     <div class="panel-header">
@@ -1963,17 +2042,17 @@
                 </div>
             </section>
         `;
-    }
+        }
 
-    function renderGameSetup(baseDecks) {
-        const selected = baseDecks[0];
-        const exts = data.decks.filter(d =>
-            d.type === "extension" &&
-            d.libraryId === selected.libraryId &&
-            (!d.baseDeckId || d.baseDeckId === selected.id)
-        );
+        function renderGameSetup(baseDecks) {
+            const selected = baseDecks[0];
+            const exts = data.decks.filter(d =>
+                d.type === "extension" &&
+                d.libraryId === selected.libraryId &&
+                (!d.baseDeckId || d.baseDeckId === selected.id)
+            );
 
-        return `
+            return `
             <div class="form-grid">
                 <div>
                     <label>基础牌组</label>
@@ -1996,22 +2075,22 @@
                 <button class="btn-primary" onclick="prepareGameConfig()">下一步</button>
             </div>
         `;
-    }
+        }
 
-    function renderGameExtensions(baseDeckId) {
-        const box = $("gameExtBox");
-        if (box) box.innerHTML = renderExtensionChoices(baseDeckId);
-    }
+        function renderGameExtensions(baseDeckId) {
+            const box = $("gameExtBox");
+            if (box) box.innerHTML = renderExtensionChoices(baseDeckId);
+        }
 
-    function renderExtensionChoices(baseDeckId) {
-        const base = getDeck(baseDeckId);
-        const exts = data.decks.filter(d =>
-            d.type === "extension" &&
-            d.libraryId === base.libraryId &&
-            (!d.baseDeckId || d.baseDeckId === base.id)
-        );
+        function renderExtensionChoices(baseDeckId) {
+            const base = getDeck(baseDeckId);
+            const exts = data.decks.filter(d =>
+                d.type === "extension" &&
+                d.libraryId === base.libraryId &&
+                (!d.baseDeckId || d.baseDeckId === base.id)
+            );
 
-        return `
+            return `
             <label>扩展牌组</label>
             ${exts.length === 0 ? `
                 <div class="empty">暂无可用扩展牌组。</div>
@@ -2027,65 +2106,65 @@
                 </div>
             `}
         `;
-    }
-
-    function prepareGameConfig() {
-        const baseDeckId = $("gameBase").value;
-        const playerCount = parseInt($("gameCount").value, 10);
-        const extensionDeckIds = Array.from(document.querySelectorAll(".game-ext:checked")).map(x => x.value);
-
-        if (!playerCount || playerCount <= 0) {
-            alert("请输入正确的玩家人数。");
-            return;
         }
 
-        const players = Array.from({ length: playerCount }).map((_, i) => ({
-            id: uid("player"),
-            seat: i + 1,
-            alias: ""
-        }));
+        function prepareGameConfig() {
+            const baseDeckId = $("gameBase").value;
+            const playerCount = parseInt($("gameCount").value, 10);
+            const extensionDeckIds = Array.from(document.querySelectorAll(".game-ext:checked")).map(x => x.value);
 
-        const availableCards = getAvailableCardsForDraft(baseDeckId, extensionDeckIds);
-        const counts = {};
-        availableCards.forEach(card => counts[card.id] = 0);
+            if (!playerCount || playerCount <= 0) {
+                alert("请输入正确的玩家人数。");
+                return;
+            }
 
-        const base = getDeck(baseDeckId);
-        const preset = base.presets?.find(p => p.playerCount === playerCount);
-        if (preset) {
-            Object.keys(counts).forEach(cardId => counts[cardId] = preset.counts?.[cardId] || 0);
+            const players = Array.from({length: playerCount}).map((_, i) => ({
+                id: uid("player"),
+                seat: i + 1,
+                alias: ""
+            }));
+
+            const availableCards = getAvailableCardsForDraft(baseDeckId, extensionDeckIds);
+            const counts = {};
+            availableCards.forEach(card => counts[card.id] = 0);
+
+            const base = getDeck(baseDeckId);
+            const preset = base.presets?.find(p => p.playerCount === playerCount);
+            if (preset) {
+                Object.keys(counts).forEach(cardId => counts[cardId] = preset.counts?.[cardId] || 0);
+            }
+
+            app.draft = {
+                baseDeckId,
+                extensionDeckIds,
+                playerCount,
+                players,
+                counts
+            };
+
+            app.gameStep = "config";
+            render();
         }
 
-        app.draft = {
-            baseDeckId,
-            extensionDeckIds,
-            playerCount,
-            players,
-            counts
-        };
+        function getAvailableCardsForDraft(baseDeckId, extensionDeckIds) {
+            const decks = [
+                getDeck(baseDeckId),
+                ...extensionDeckIds.map(getDeck)
+            ].filter(Boolean);
 
-        app.gameStep = "config";
-        render();
-    }
+            const set = new Set();
+            decks.forEach(deck => deck.cardIds.forEach(id => set.add(id)));
 
-    function getAvailableCardsForDraft(baseDeckId, extensionDeckIds) {
-        const decks = [
-            getDeck(baseDeckId),
-            ...extensionDeckIds.map(getDeck)
-        ].filter(Boolean);
+            return Array.from(set).map(getCard).filter(Boolean);
+        }
 
-        const set = new Set();
-        decks.forEach(deck => deck.cardIds.forEach(id => set.add(id)));
+        function renderGameConfig() {
+            const draft = app.draft;
+            const cards = getAvailableCardsForDraft(draft.baseDeckId, draft.extensionDeckIds);
+            const total = Object.values(draft.counts).reduce((a, b) => a + Number(b || 0), 0);
+            const valid = total === draft.playerCount;
 
-        return Array.from(set).map(getCard).filter(Boolean);
-    }
-
-    function renderGameConfig() {
-        const draft = app.draft;
-        const cards = getAvailableCardsForDraft(draft.baseDeckId, draft.extensionDeckIds);
-        const total = Object.values(draft.counts).reduce((a, b) => a + Number(b || 0), 0);
-        const valid = total === draft.playerCount;
-
-        return `
+            return `
             <section class="screen">
                 <div class="panel">
                     <div class="panel-header">
@@ -2139,18 +2218,18 @@
                 </div>
             </section>
         `;
-    }
+        }
 
-    function changeDraftCount(cardId, delta) {
-        app.draft.counts[cardId] = Math.max(0, Number(app.draft.counts[cardId] || 0) + delta);
-        render();
-    }
+        function changeDraftCount(cardId, delta) {
+            app.draft.counts[cardId] = Math.max(0, Number(app.draft.counts[cardId] || 0) + delta);
+            render();
+        }
 
-    function openPlayerAliasModal() {
-        const draft = app.draft;
-        openModal(
-            "玩家代号",
-            `
+        function openPlayerAliasModal() {
+            const draft = app.draft;
+            openModal(
+                "玩家代号",
+                `
                 <div class="form-grid">
                     ${draft.players.map((p, i) => `
                         <div class="form-row">
@@ -2166,83 +2245,83 @@
                     `).join("")}
                 </div>
             `,
-            `
+                `
                 <button onclick="closeModal()">取消</button>
                 <button class="btn-primary" onclick="savePlayerAliases()">保存</button>
             `
-        );
-    }
-
-    function savePlayerAliases() {
-        app.draft.players.forEach((p, i) => {
-            p.alias = $(`alias_${i}`)?.value.trim() || "";
-        });
-        closeModal();
-    }
-
-    function shuffle(array) {
-        const arr = [...array];
-
-        for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [arr[i], arr[j]] = [arr[j], arr[i]];
+            );
         }
 
-        return arr;
-    }
-
-    function createGame() {
-        const draft = app.draft;
-        const total = Object.values(draft.counts).reduce((a, b) => a + Number(b || 0), 0);
-
-        if (total !== draft.playerCount) {
-            alert("卡牌总数必须等于玩家人数。");
-            return;
+        function savePlayerAliases() {
+            app.draft.players.forEach((p, i) => {
+                p.alias = $(`alias_${i}`)?.value.trim() || "";
+            });
+            closeModal();
         }
 
-        let pool = [];
+        function shuffle(array) {
+            const arr = [...array];
 
-        Object.entries(draft.counts).forEach(([cardId, count]) => {
-            for (let i = 0; i < Number(count || 0); i++) {
-                pool.push({
-                    instanceId: uid("inst"),
-                    cardId,
-                    drawnBy: null
-                });
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
             }
-        });
 
-        data.currentGame = {
-            id: uid("game"),
-            createdAt: new Date().toISOString(),
-            baseDeckId: draft.baseDeckId,
-            extensionDeckIds: draft.extensionDeckIds,
-            playerCount: draft.playerCount,
-            players: draft.players.map(p => ({
-                ...p,
-                drawnCardId: null,
-                drawnAt: null,
-                viewed: false
-            })),
-            counts: draft.counts,
-            pool: shuffle(pool),
-            status: "drawing"
-        };
+            return arr;
+        }
 
-        app.draft = null;
-        app.gameStep = "setup";
+        function createGame() {
+            const draft = app.draft;
+            const total = Object.values(draft.counts).reduce((a, b) => a + Number(b || 0), 0);
 
-        logAction("新建游戏", { gameId: data.currentGame.id, playerCount: data.currentGame.playerCount });
-        saveData();
-        render();
-    }
+            if (total !== draft.playerCount) {
+                alert("卡牌总数必须等于玩家人数。");
+                return;
+            }
 
-    function renderCurrentGame() {
-        const game = data.currentGame;
-        const drawn = game.players.filter(p => p.drawnCardId).length;
-        const allDone = drawn === game.playerCount;
+            let pool = [];
 
-        return `
+            Object.entries(draft.counts).forEach(([cardId, count]) => {
+                for (let i = 0; i < Number(count || 0); i++) {
+                    pool.push({
+                        instanceId: uid("inst"),
+                        cardId,
+                        drawnBy: null
+                    });
+                }
+            });
+
+            data.currentGame = {
+                id: uid("game"),
+                createdAt: new Date().toISOString(),
+                baseDeckId: draft.baseDeckId,
+                extensionDeckIds: draft.extensionDeckIds,
+                playerCount: draft.playerCount,
+                players: draft.players.map(p => ({
+                    ...p,
+                    drawnCardId: null,
+                    drawnAt: null,
+                    viewed: false
+                })),
+                counts: draft.counts,
+                pool: shuffle(pool),
+                status: "drawing"
+            };
+
+            app.draft = null;
+            app.gameStep = "setup";
+
+            logAction("新建游戏", {gameId: data.currentGame.id, playerCount: data.currentGame.playerCount});
+            saveData();
+            render();
+        }
+
+        function renderCurrentGame() {
+            const game = data.currentGame;
+            const drawn = game.players.filter(p => p.drawnCardId).length;
+            const allDone = drawn === game.playerCount;
+
+            return `
             <section class="screen">
                 <div class="panel">
                     <div class="panel-header">
@@ -2293,24 +2372,24 @@
                 </div>
             </section>
         `;
-    }
+        }
 
-    function playerLabel(player) {
-        return `${player.seat}号${player.alias ? " " + player.alias : ""}`;
-    }
+        function playerLabel(player) {
+            return `${player.seat}号${player.alias ? " " + player.alias : ""}`;
+        }
 
-    function openDrawModal(playerId) {
-        const game = data.currentGame;
-        const player = game.players.find(p => p.id === playerId);
-        if (!player || player.drawnCardId) return;
+        function openDrawModal(playerId) {
+            const game = data.currentGame;
+            const player = game.players.find(p => p.id === playerId);
+            if (!player || player.drawnCardId) return;
 
-        app.selectedPlayerId = playerId;
+            app.selectedPlayerId = playerId;
 
-        const remaining = game.pool.filter(x => !x.drawnBy);
+            const remaining = game.pool.filter(x => !x.drawnBy);
 
-        openModal(
-            `${playerLabel(player)} 抽卡`,
-            `
+            openModal(
+                `${playerLabel(player)} 抽卡`,
+                `
                 <div class="notice">请确认是本人操作，然后选择一张卡牌。</div>
                 <div class="divider"></div>
                 <div class="draw-grid">
@@ -2319,34 +2398,34 @@
                     `).join("")}
                 </div>
             `
-        );
-    }
+            );
+        }
 
-    function pickCard(instanceId) {
-        const game = data.currentGame;
-        const player = game.players.find(p => p.id === app.selectedPlayerId);
-        const item = game.pool.find(x => x.instanceId === instanceId);
+        function pickCard(instanceId) {
+            const game = data.currentGame;
+            const player = game.players.find(p => p.id === app.selectedPlayerId);
+            const item = game.pool.find(x => x.instanceId === instanceId);
 
-        if (!player || !item || item.drawnBy) return;
+            if (!player || !item || item.drawnBy) return;
 
-        item.drawnBy = player.id;
-        player.drawnCardId = item.cardId;
-        player.drawnAt = new Date().toISOString();
+            item.drawnBy = player.id;
+            player.drawnCardId = item.cardId;
+            player.drawnAt = new Date().toISOString();
 
-        logAction("玩家抽卡", { player: playerLabel(player), cardId: item.cardId });
-        saveData();
+            logAction("玩家抽卡", {player: playerLabel(player), cardId: item.cardId});
+            saveData();
 
-        openIdentityModal(player.id);
-    }
+            openIdentityModal(player.id);
+        }
 
-    function openIdentityModal(playerId) {
-        const game = data.currentGame;
-        const player = game.players.find(p => p.id === playerId);
-        const card = getCard(player.drawnCardId);
+        function openIdentityModal(playerId) {
+            const game = data.currentGame;
+            const player = game.players.find(p => p.id === playerId);
+            const card = getCard(player.drawnCardId);
 
-        openModal(
-            `${playerLabel(player)} 查看身份`,
-            `
+            openModal(
+                `${playerLabel(player)} 查看身份`,
+                `
                 <div class="identity-box" id="identityBox">
                     <div class="identity-mask">
                         <div style="font-size:44px;">🙈</div>
@@ -2363,47 +2442,40 @@
                     </div>
                 </div>
             `,
-            `
+                `
                 <button
+                    id="revealIdentityBtn"
                     class="btn-warning"
-                    onpointerdown="toggleIdentity(true)"
-                    onpointerup="toggleIdentity(false)"
-                    onpointercancel="toggleIdentity(false)"
-                    onmouseleave="toggleIdentity(false)"
-                >按住查看</button>
+                    onclick="revealIdentityTimed(3)"
+                >查看身份</button>
                 <button class="btn-success" onclick="completeDraw('${player.id}')">已记住，完成</button>
             `
-        );
-    }
-
-    function toggleIdentity(show) {
-        const box = $("identityBox");
-        if (box) box.classList.toggle("show", show);
-    }
-
-    function completeDraw(playerId) {
-        const game = data.currentGame;
-        const player = game.players.find(p => p.id === playerId);
-
-        if (player) player.viewed = true;
-
-        app.selectedPlayerId = null;
-        saveData();
-        closeModal();
-    }
-
-    function openHostPanel() {
-        const game = data.currentGame;
-        if (!game) {
-            alert("当前没有进行中的游戏。");
-            return;
+            );
         }
 
-        app.hostMode = app.hostMode || "seat";
+        function completeDraw(playerId) {
+            const game = data.currentGame;
+            const player = game.players.find(p => p.id === playerId);
 
-        openModal(
-            "主持人面板",
-            `
+            if (player) player.viewed = true;
+
+            app.selectedPlayerId = null;
+            saveData();
+            closeModal();
+        }
+
+        function openHostPanel() {
+            const game = data.currentGame;
+            if (!game) {
+                alert("当前没有进行中的游戏。");
+                return;
+            }
+
+            app.hostMode = app.hostMode || "seat";
+
+            openModal(
+                "主持人面板",
+                `
                 <div class="notice danger">这里会显示全部玩家身份，请确认只有主持人可以看到屏幕。</div>
                 <div class="actions">
                     <button class="${app.hostMode === "seat" ? "btn-primary" : ""}" onclick="setHostMode('seat')">按号码</button>
@@ -2413,23 +2485,23 @@
                 <div class="divider"></div>
                 <div id="hostContent">${renderHostContent(game)}</div>
             `,
-            `
+                `
                 <button onclick="exportCurrentGame()">导出本局</button>
                 <button class="btn-primary" onclick="closeModal()">完成</button>
             `
-        );
-    }
+            );
+        }
 
-    function setHostMode(mode) {
-        app.hostMode = mode;
-        openHostPanel();
-    }
+        function setHostMode(mode) {
+            app.hostMode = mode;
+            openHostPanel();
+        }
 
-    function renderHostContent(game) {
-        if (app.hostMode === "faction") return renderHostGrouped(game, "faction");
-        if (app.hostMode === "role") return renderHostGrouped(game, "role");
+        function renderHostContent(game) {
+            if (app.hostMode === "faction") return renderHostGrouped(game, "faction");
+            if (app.hostMode === "role") return renderHostGrouped(game, "role");
 
-        return `
+            return `
             <div class="table-wrap">
                 <table>
                     <thead>
@@ -2442,8 +2514,8 @@
                     </thead>
                     <tbody>
                         ${game.players.map(player => {
-                            const card = getCard(player.drawnCardId);
-                            return `
+                const card = getCard(player.drawnCardId);
+                return `
                                 <tr>
                                     <td>${h(playerLabel(player))}</td>
                                     <td>${card ? `${h(cardIcon(card))} ${h(cardName(card))}` : "未抽取"}</td>
@@ -2451,27 +2523,27 @@
                                     <td>${h(cardDesc(card) || "-")}</td>
                                 </tr>
                             `;
-                        }).join("")}
+            }).join("")}
                     </tbody>
                 </table>
             </div>
         `;
-    }
+        }
 
-    function renderHostGrouped(game, mode) {
-        const groups = {};
+        function renderHostGrouped(game, mode) {
+            const groups = {};
 
-        game.players.forEach(player => {
-            const card = getCard(player.drawnCardId);
-            const key = mode === "faction"
-                ? (cardFaction(card) || "未分组")
-                : (cardName(card) || "未抽取");
+            game.players.forEach(player => {
+                const card = getCard(player.drawnCardId);
+                const key = mode === "faction"
+                    ? (cardFaction(card) || "未分组")
+                    : (cardName(card) || "未抽取");
 
-            if (!groups[key]) groups[key] = [];
-            groups[key].push({ player, card });
-        });
+                if (!groups[key]) groups[key] = [];
+                groups[key].push({player, card});
+            });
 
-        return `
+            return `
             <div class="compact-list">
                 ${Object.entries(groups).map(([key, rows]) => `
                     <div class="item">
@@ -2488,25 +2560,25 @@
                 `).join("")}
             </div>
         `;
-    }
+        }
 
-    function endGame() {
-        if (!data.currentGame) return;
+        function endGame() {
+            if (!data.currentGame) return;
 
-        if (!confirm("确定结束当前游戏吗？抽卡结果会从当前局中清除。")) return;
+            if (!confirm("确定结束当前游戏吗？抽卡结果会从当前局中清除。")) return;
 
-        const gameId = data.currentGame.id;
-        data.currentGame = null;
+            const gameId = data.currentGame.id;
+            data.currentGame = null;
 
-        logAction("结束游戏", { gameId });
-        saveData();
-        nav("home");
-    }
+            logAction("结束游戏", {gameId});
+            saveData();
+            nav("home");
+        }
 
-    function openSettings() {
-        openModal(
-            "设置",
-            `
+        function openSettings() {
+            openModal(
+                "设置",
+                `
                 <div class="item">
                     <div class="switch-row">
                         <div>
@@ -2531,23 +2603,23 @@
                     <button class="btn-danger" onclick="clearAllLocalData()">清空本地数据</button>
                 </div>
             `,
-            `<button class="btn-primary" onclick="closeModal()">完成</button>`
-        );
-    }
-
-    function toggleHistorySetting(enabled) {
-        data.settings.enableHistory = enabled === true;
-        saveData();
-
-        if (enabled) {
-            logAction("开启操作记录", {});
+                `<button class="btn-primary" onclick="closeModal()">完成</button>`
+            );
         }
-    }
 
-    function openHistoryPanel() {
-        openModal(
-            "操作记录",
-            `
+        function toggleHistorySetting(enabled) {
+            data.settings.enableHistory = enabled === true;
+            saveData();
+
+            if (enabled) {
+                logAction("开启操作记录", {});
+            }
+        }
+
+        function openHistoryPanel() {
+            openModal(
+                "操作记录",
+                `
                 ${!data.settings.enableHistory ? `
                     <div class="notice">操作记录当前为关闭状态。开启后才会记录新操作。</div>
                     <div class="divider"></div>
@@ -2567,24 +2639,24 @@
                     </div>
                 `}
             `,
-            `
+                `
                 <button class="btn-danger" onclick="clearHistories()">清空记录</button>
                 <button class="btn-primary" onclick="openSettings()">返回设置</button>
             `
-        );
-    }
+            );
+        }
 
-    function clearHistories() {
-        if (!confirm("确定清空操作记录吗？")) return;
-        data.histories = [];
-        saveData();
-        openHistoryPanel();
-    }
+        function clearHistories() {
+            if (!confirm("确定清空操作记录吗？")) return;
+            data.histories = [];
+            saveData();
+            openHistoryPanel();
+        }
 
-    function openDataPanel() {
-        openModal(
-            "导入 / 导出",
-            `
+        function openDataPanel() {
+            openModal(
+                "导入 / 导出",
+                `
                 <div class="grid">
                     <div class="item">
                         <div class="item-title">导出全部数据</div>
@@ -2612,139 +2684,151 @@
                     </div>
                 </div>
             `,
-            `<button class="btn-primary" onclick="openSettings()">返回设置</button>`
-        );
-    }
-
-    function downloadJson(filename, obj) {
-        const blob = new Blob([JSON.stringify(obj, null, 2)], {
-            type: "application/json;charset=utf-8"
-        });
-
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        a.click();
-
-        setTimeout(() => URL.revokeObjectURL(url), 600);
-    }
-
-    function dateStamp() {
-        const d = new Date();
-        return [
-            d.getFullYear(),
-            String(d.getMonth() + 1).padStart(2, "0"),
-            String(d.getDate()).padStart(2, "0")
-        ].join("") + "-" + [
-            String(d.getHours()).padStart(2, "0"),
-            String(d.getMinutes()).padStart(2, "0")
-        ].join("");
-    }
-
-    function exportAllData() {
-        downloadJson(`card-box-backup-${dateStamp()}.json`, data);
-    }
-
-    function exportCurrentGame() {
-        if (!data.currentGame) {
-            alert("当前没有游戏。");
-            return;
+                `<button class="btn-primary" onclick="openSettings()">返回设置</button>`
+            );
         }
 
-        const game = data.currentGame;
-
-        const result = {
-            exportedAt: new Date().toISOString(),
-            gameId: game.id,
-            playerCount: game.playerCount,
-            baseDeck: getDeck(game.baseDeckId)?.name || "",
-            extensionDecks: game.extensionDeckIds.map(id => getDeck(id)?.name || ""),
-            players: game.players.map(player => {
-                const card = getCard(player.drawnCardId);
-                return {
-                    seat: player.seat,
-                    alias: player.alias,
-                    label: playerLabel(player),
-                    cardName: cardName(card),
-                    type: cardType(card),
-                    faction: cardFaction(card),
-                    description: cardDesc(card),
-                    notes: card?.values?.notes || ""
-                };
-            })
-        };
-
-        downloadJson(`card-box-game-result-${dateStamp()}.json`, result);
-    }
-
-    function importData() {
-        const file = $("importFile")?.files?.[0];
-
-        if (!file) {
-            alert("请选择 JSON 文件。");
-            return;
-        }
-
-        if (!confirm("导入会覆盖当前本地数据，确定继续吗？")) return;
-
-        const reader = new FileReader();
-
-        reader.onload = () => {
-            try {
-                const imported = migrateData(JSON.parse(reader.result));
-
-                if (!Array.isArray(imported.libraries) || !Array.isArray(imported.cards) || !Array.isArray(imported.decks)) {
-                    alert("导入失败：文件格式不正确。");
-                    return;
-                }
-
-                data = imported;
-                saveData();
-                alert("导入成功。");
-                nav("home");
-            } catch (e) {
-                alert("导入失败：JSON 解析错误。");
-            }
-        };
-
-        reader.readAsText(file);
-    }
-
-    function resetDefaultData() {
-        if (!confirm("确定恢复默认数据吗？当前数据会被覆盖。")) return;
-
-        data = createDefaultData();
-        saveData();
-        nav("home");
-    }
-
-    function clearAllLocalData() {
-        if (!confirm("确定清空全部本地数据吗？此操作不可恢复。")) return;
-
-        data = {
-            version: 2,
-            settings: { enableHistory: false },
-            histories: [],
-            libraries: [],
-            cards: [],
-            decks: [],
-            currentGame: null
-        };
-
-        saveData();
-        nav("home");
-    }
-
-    render();
-
-    if ("serviceWorker" in navigator) {
-        window.addEventListener("load", function () {
-            navigator.serviceWorker.register("./sw.js").catch(function (error) {
-                console.warn("Service Worker 注册失败：", error);
+        function downloadJson(filename, obj) {
+            const blob = new Blob([JSON.stringify(obj, null, 2)], {
+                type: "application/json;charset=utf-8"
             });
+
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            a.click();
+
+            setTimeout(() => URL.revokeObjectURL(url), 600);
+        }
+
+        function dateStamp() {
+            const d = new Date();
+            return [
+                d.getFullYear(),
+                String(d.getMonth() + 1).padStart(2, "0"),
+                String(d.getDate()).padStart(2, "0")
+            ].join("") + "-" + [
+                String(d.getHours()).padStart(2, "0"),
+                String(d.getMinutes()).padStart(2, "0")
+            ].join("");
+        }
+
+        function exportAllData() {
+            downloadJson(`card-box-backup-${dateStamp()}.json`, data);
+        }
+
+        function exportCurrentGame() {
+            if (!data.currentGame) {
+                alert("当前没有游戏。");
+                return;
+            }
+
+            const game = data.currentGame;
+
+            const result = {
+                exportedAt: new Date().toISOString(),
+                gameId: game.id,
+                playerCount: game.playerCount,
+                baseDeck: getDeck(game.baseDeckId)?.name || "",
+                extensionDecks: game.extensionDeckIds.map(id => getDeck(id)?.name || ""),
+                players: game.players.map(player => {
+                    const card = getCard(player.drawnCardId);
+                    return {
+                        seat: player.seat,
+                        alias: player.alias,
+                        label: playerLabel(player),
+                        cardName: cardName(card),
+                        type: cardType(card),
+                        faction: cardFaction(card),
+                        description: cardDesc(card),
+                        notes: card?.values?.notes || ""
+                    };
+                })
+            };
+
+            downloadJson(`card-box-game-result-${dateStamp()}.json`, result);
+        }
+
+        function importData() {
+            const file = $("importFile")?.files?.[0];
+
+            if (!file) {
+                alert("请选择 JSON 文件。");
+                return;
+            }
+
+            if (!confirm("导入会覆盖当前本地数据，确定继续吗？")) return;
+
+            const reader = new FileReader();
+
+            reader.onload = () => {
+                try {
+                    const imported = migrateData(JSON.parse(reader.result));
+
+                    if (!Array.isArray(imported.libraries) || !Array.isArray(imported.cards) || !Array.isArray(imported.decks)) {
+                        alert("导入失败：文件格式不正确。");
+                        return;
+                    }
+
+                    data = imported;
+                    saveData();
+                    alert("导入成功。");
+                    nav("home");
+                } catch (e) {
+                    alert("导入失败：JSON 解析错误。");
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function resetDefaultData() {
+            if (!confirm("确定恢复默认数据吗？当前数据会被覆盖。")) return;
+
+            data = createDefaultData();
+            saveData();
+            nav("home");
+        }
+
+        function clearAllLocalData() {
+            if (!confirm("确定清空全部本地数据吗？此操作不可恢复。")) return;
+
+            data = {
+                version: 2,
+                settings: {enableHistory: false},
+                histories: [],
+                libraries: [],
+                cards: [],
+                decks: [],
+                currentGame: null
+            };
+
+            saveData();
+            nav("home");
+        }
+
+        render();
+
+        document.addEventListener("contextmenu", function (event) {
+            if (
+                event.target.closest(".identity-box") ||
+                event.target.closest(".draw-card") ||
+                event.target.closest(".player-btn") ||
+                event.target.closest("button")
+            ) {
+                event.preventDefault();
+            }
         });
-    }
-</script>
+
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", function () {
+                navigator.serviceWorker.register("./sw.js").catch(function (error) {
+                    console.warn("Service Worker 注册失败：", error);
+                });
+            });
+        }
+    </script>
 </body>
+
 </html>

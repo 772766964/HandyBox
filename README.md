@@ -41,6 +41,7 @@ HandyBox 是一个放在手机里的轻量工具箱，支持离线使用，适�
 HandyBox/
 ├── index.html              # 首页
 ├── guandan.html            # Guan Dan 工具
+├── recipe.html             # Recipe 工具
 ├── cardBox.html            # Card Box 工具
 ├── randomPick.html         # Random Pick 工具
 ├── dice.html               # Dice 工具
