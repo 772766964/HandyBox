@@ -133,6 +133,7 @@
         }
 
         @media (max-width: 430px) {
+
             .rec-row,
             .inv-row {
                 grid-template-columns: 1fr;
@@ -155,6 +156,11 @@
             border-radius: 999px;
             padding: .45rem .75rem;
             box-shadow: var(--shadow);
+
+            /* 允许拖动时体验更好 */
+            touch-action: none;
+            user-select: none;
+            -webkit-user-drag: none;
         }
 
         :root {
@@ -904,6 +910,102 @@
             }
         }
     </style>
+    <script>
+        (function () {
+            const btn = document.querySelector('.home-link');
+            if (!btn) return;
+
+            let startX = 0;
+            let startY = 0;
+            let btnX = 0;
+            let btnY = 0;
+            let moved = false;
+            let dragging = false;
+
+            const saved = localStorage.getItem('homeLinkPos');
+            if (saved) {
+                const pos = JSON.parse(saved);
+                btn.style.left = pos.x + 'px';
+                btn.style.top = pos.y + 'px';
+                btn.style.right = 'auto';
+            }
+
+            btn.addEventListener('pointerdown', function (e) {
+                dragging = true;
+                moved = false;
+
+                const rect = btn.getBoundingClientRect();
+
+                startX = e.clientX;
+                startY = e.clientY;
+                btnX = rect.left;
+                btnY = rect.top;
+
+                btn.setPointerCapture(e.pointerId);
+            });
+
+            btn.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                    moved = true;
+                }
+
+                let x = btnX + dx;
+                let y = btnY + dy;
+
+                const maxX = window.innerWidth - btn.offsetWidth;
+                const maxY = window.innerHeight - btn.offsetHeight;
+
+                // 防止拖出屏幕
+                x = Math.max(0, Math.min(x, maxX));
+                y = Math.max(0, Math.min(y, maxY));
+
+                btn.style.left = x + 'px';
+                btn.style.top = y + 'px';
+                btn.style.right = 'auto';
+            });
+
+            btn.addEventListener('pointerup', function () {
+                if (!dragging) return;
+                dragging = false;
+
+                const rect = btn.getBoundingClientRect();
+
+                localStorage.setItem('homeLinkPos', JSON.stringify({
+                    x: rect.left,
+                    y: rect.top
+                }));
+            });
+
+            btn.addEventListener('click', function (e) {
+                if (moved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moved = false;
+                }
+            });
+
+            window.addEventListener('resize', function () {
+                const rect = btn.getBoundingClientRect();
+
+                let x = Math.min(rect.left, window.innerWidth - btn.offsetWidth);
+                let y = Math.min(rect.top, window.innerHeight - btn.offsetHeight);
+
+                x = Math.max(0, x);
+                y = Math.max(0, y);
+
+                btn.style.left = x + 'px';
+                btn.style.top = y + 'px';
+                btn.style.right = 'auto';
+
+                localStorage.setItem('homeLinkPos', JSON.stringify({x, y}));
+            });
+        })();
+    </script>
 </head>
 
 <body>
@@ -1142,29 +1244,26 @@
                 },
                 {
                     id: uid(),
-                    name: "辣子鸡",
+                    name: "铁板牛排",
                     category: "肉类",
-                    time: 35,
+                    time: 3,
                     difficulty: "普通",
-                    servings: 2,
-                    tags: ["下饭", "辣"],
-                    aliases: ["辣椒鸡", "干辣椒鸡"],
+                    servings: 1,
+                    tags: ["牛排", "减脂"],
+                    aliases: ["牛排"],
                     favorite: false,
                     ingredients:
-                        `500 克 鸡腿肉
-30 克 干辣椒
-10 克 花椒
-15 ml 生抽
-10 克 淀粉
-5 克 盐
-300 ml 油`,
+                        `厚度大于1.5cm 的牛排
+                        食用油
+黄油
+迷迭香`,
                     steps:
-                        `鸡腿肉切小块，加盐、生抽、淀粉腌 15分钟。
-油温升高后下鸡块，中火炸 8min。
-升高油温复炸 1分钟，捞出控油。
-锅留底油，下花椒和干辣椒炒 60秒。
-倒回鸡块翻炒，加少许盐，出锅。`,
-                    notes: "怕辣可以减少干辣椒。",
+                        `热锅凉油，牛肉擦干水分，中火单面 15s
+                        换面 15s
+                        小火继续15s
+                        总计 1min
+                        `,
+                    notes: "大火易焦，肉质紧缩换面",
                     images: [],
                     logs: [],
                     updatedAt: Date.now()
@@ -1180,19 +1279,20 @@
                     aliases: ["黑胡椒酱", "黑椒汁"],
                     favorite: false,
                     ingredients:
-                        `20 克 黑胡椒
-30 克 洋葱
-20 克 黄油
-15 ml 生抽
-10 ml 蚝油
-5 克 糖
-100 ml 水`,
+                        `黑胡椒
+黄油
+生抽
+蚝油
+糖
+水
+淀粉`,
                     steps:
-                        `洋葱切碎。
-小火融化黄油，炒洋葱 3min。
-加入黑胡椒炒香 1分钟。
-加入生抽、蚝油、糖和水，小火煮 8分钟。
-浓稠后关火。`,
+                        `铁锅烧热放入黑胡椒。
+                        小火融化黄油。
+                        加入生抽。
+                        熬香后加入少量白糖，水。
+                        水开，勾芡，大火收汁
+浓稠后关火加入耗油。`,
                     notes: "适合牛排、鸡腿、土豆泥。",
                     images: [],
                     logs: [],
@@ -1203,9 +1303,9 @@
 
         function sampleInventory() {
             return [
-                { id: uid(), name: "鸡蛋", qty: "6个", expire: "", note: "冷藏", category: "蛋奶" },
-                { id: uid(), name: "番茄", qty: "2个", expire: "", note: "尽快吃", category: "蔬菜" },
-                { id: uid(), name: "鸡腿肉", qty: "500克", expire: "", note: "冷冻", category: "肉类" }
+                {id: uid(), name: "鸡蛋", qty: "6个", expire: "", note: "冷藏", category: "蛋奶"},
+                {id: uid(), name: "黄油", qty: "8个", expire: "", note: "尽快吃", category: "默认"},
+                {id: uid(), name: "牛排", qty: "500克", expire: "", note: "冷冻", category: "肉类"}
             ];
         }
 
@@ -1214,21 +1314,21 @@
             state.detailId = null;
             state.orderId = null;
             render();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({top: 0, behavior: "smooth"});
         }
 
         function openDetail(id) {
             state.page = "detail";
             state.detailId = id;
             render();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({top: 0, behavior: "smooth"});
         }
 
         function openOrderDetail(id) {
             state.page = "orderDetail";
             state.orderId = id;
             render();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({top: 0, behavior: "smooth"});
         }
 
         function render() {
@@ -1741,7 +1841,7 @@
 
             const item = data.cart.find(x => x.id === id);
             if (item) item.qty++;
-            else data.cart.push({ id, qty: 1 });
+            else data.cart.push({id, qty: 1});
 
             save();
             renderCartFloat();
@@ -1951,7 +2051,7 @@
                 if (!exists) continue;
                 const cart = data.cart.find(c => c.id === it.recipeId);
                 if (cart) cart.qty += it.qty;
-                else data.cart.push({ id: it.recipeId, qty: it.qty });
+                else data.cart.push({id: it.recipeId, qty: it.qty});
             }
 
             save();
@@ -1985,9 +2085,8 @@
                         </summary>
 
                         <div class="fold-body">
-                            ${
-                                recs.length
-                                    ? `<div class="compact-list">
+                            ${recs.length
+                    ? `<div class="compact-list">
                                         ${recs.map(x => `
                                             <div class="rec-row">
                                                 <div class="rec-main">
@@ -2004,8 +2103,8 @@
                                             </div>
                                         `).join("")}
                                     </div>`
-                                    : `<div class="empty small-empty">暂无推荐。</div>`
-                            }
+                    : `<div class="empty small-empty">暂无推荐。</div>`
+                }
                         </div>
                     </details>
 
@@ -2019,9 +2118,8 @@
                         </summary>
 
                         <div class="fold-body">
-                            ${
-                                data.inventory.length
-                                    ? `<div class="inv-grid">
+                            ${data.inventory.length
+                    ? `<div class="inv-grid">
                                         ${data.inventory.map(x => `
                                             <div class="inv-row">
                                                 <div class="inv-main">
@@ -2031,11 +2129,10 @@
                                                         ${x.category ? " · " + esc(x.category) : ""}
                                                         ${x.expire ? " · 到期：" + esc(x.expire) : ""}
                                                     </div>
-                                                    ${
-                                                        x.note
-                                                            ? `<div class="inv-note">${esc(x.note)}</div>`
-                                                            : ""
-                                                    }
+                                                    ${x.note
+                            ? `<div class="inv-note">${esc(x.note)}</div>`
+                            : ""
+                        }
                                                 </div>
 
                                                 <div class="inv-actions">
@@ -2045,8 +2142,8 @@
                                             </div>
                                         `).join("")}
                                     </div>`
-                                    : `<div class="empty small-empty">暂无库存。</div>`
-                            }
+                    : `<div class="empty small-empty">暂无库存。</div>`
+                }
                         </div>
                     </details>
                 </section>
@@ -2270,7 +2367,7 @@
         }
 
         function exportData() {
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json"});
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;

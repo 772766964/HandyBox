@@ -1,4 +1,4 @@
-const CACHE_NAME = "handybox-v2.3.3";
+const CACHE_NAME = "handybox-v2.3.4";
 
 const APP_ASSETS = [
   "./",
@@ -24,38 +24,71 @@ const APP_ASSETS = [
   "./icons/apple-touch-icon.png"
 ];
 
-self.addEventListener("install", function (event) {
-  event.waitUntil(
-    (async function () {
-      const cache = await caches.open(CACHE_NAME);
+async function precacheApp() {
+  const cache = await caches.open(CACHE_NAME);
 
-      // cache: "reload" 可以尽量绕过 HTTP 缓存，拿服务器上的新文件
-      await cache.addAll(
-        APP_ASSETS.map(function (url) {
-          return new Request(url, { cache: "reload" });
-        })
-      );
-
-      await self.skipWaiting();
-    })()
+  await cache.addAll(
+    APP_ASSETS.map(function (url) {
+      return new Request(url, {
+        cache: "reload"
+      });
+    })
   );
+}
+
+async function refreshAppCache() {
+  const cache = await caches.open(CACHE_NAME);
+
+  const results = await Promise.allSettled(
+    APP_ASSETS.map(async function (url) {
+      const request = new Request(url, {
+        cache: "reload"
+      });
+
+      const response = await fetch(request);
+
+      if (!response || !response.ok) {
+        throw new Error("更新失败：" + url);
+      }
+
+      await cache.put(url, response.clone());
+
+      return url;
+    })
+  );
+
+  const success = results.filter(function (item) {
+    return item.status === "fulfilled";
+  }).length;
+
+  const failed = results.filter(function (item) {
+    return item.status === "rejected";
+  }).length;
+
+  return {
+    success,
+    failed,
+    total: APP_ASSETS.length
+  };
+}
+
+self.addEventListener("install", function (event) {
+  event.waitUntil(precacheApp());
 });
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
-    (async function () {
-      const cacheNames = await caches.keys();
-
-      await Promise.all(
+    caches.keys().then(function (cacheNames) {
+      return Promise.all(
         cacheNames.map(function (cacheName) {
           if (cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
       );
-
-      await self.clients.claim();
-    })()
+    }).then(function () {
+      return self.clients.claim();
+    })
   );
 });
 
@@ -64,41 +97,52 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  // HTML 页面导航：网络优先，离线时用缓存
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      (async function () {
-        try {
-          const networkResponse = await fetch(
-            new Request(event.request, { cache: "no-store" })
-          );
-
-          const cache = await caches.open(CACHE_NAME);
-          cache.put(event.request, networkResponse.clone());
-
-          return networkResponse;
-        } catch (error) {
-          return (
-            (await caches.match(event.request)) ||
-            (await caches.match("./index.html"))
-          );
-        }
-      })()
-    );
-
-    return;
-  }
-
-  // 其他资源：缓存优先，保证离线可用
   event.respondWith(
-    (async function () {
-      const cachedResponse = await caches.match(event.request);
-
+    caches.match(event.request).then(function (cachedResponse) {
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      return fetch(event.request);
-    })()
+      return fetch(event.request)
+        .then(function (networkResponse) {
+          return networkResponse;
+        })
+        .catch(function () {
+          if (event.request.mode === "navigate") {
+            return caches.match("./index.html");
+          }
+        });
+    })
   );
+});
+
+self.addEventListener("message", function (event) {
+  const data = event.data || {};
+
+  if (data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
+
+  if (data.type === "REFRESH_APP_CACHE") {
+    event.waitUntil(
+      refreshAppCache()
+        .then(function (result) {
+          if (event.ports && event.ports[0]) {
+            event.ports[0].postMessage({
+              ok: true,
+              result
+            });
+          }
+        })
+        .catch(function (error) {
+          if (event.ports && event.ports[0]) {
+            event.ports[0].postMessage({
+              ok: false,
+              message: error && error.message ? error.message : String(error)
+            });
+          }
+        })
+    );
+  }
 });
