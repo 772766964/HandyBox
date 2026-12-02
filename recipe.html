@@ -910,102 +910,6 @@
             }
         }
     </style>
-    <script>
-        (function () {
-            const btn = document.querySelector('.home-link');
-            if (!btn) return;
-
-            let startX = 0;
-            let startY = 0;
-            let btnX = 0;
-            let btnY = 0;
-            let moved = false;
-            let dragging = false;
-
-            const saved = localStorage.getItem('homeLinkPos');
-            if (saved) {
-                const pos = JSON.parse(saved);
-                btn.style.left = pos.x + 'px';
-                btn.style.top = pos.y + 'px';
-                btn.style.right = 'auto';
-            }
-
-            btn.addEventListener('pointerdown', function (e) {
-                dragging = true;
-                moved = false;
-
-                const rect = btn.getBoundingClientRect();
-
-                startX = e.clientX;
-                startY = e.clientY;
-                btnX = rect.left;
-                btnY = rect.top;
-
-                btn.setPointerCapture(e.pointerId);
-            });
-
-            btn.addEventListener('pointermove', function (e) {
-                if (!dragging) return;
-
-                const dx = e.clientX - startX;
-                const dy = e.clientY - startY;
-
-                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-                    moved = true;
-                }
-
-                let x = btnX + dx;
-                let y = btnY + dy;
-
-                const maxX = window.innerWidth - btn.offsetWidth;
-                const maxY = window.innerHeight - btn.offsetHeight;
-
-                // 防止拖出屏幕
-                x = Math.max(0, Math.min(x, maxX));
-                y = Math.max(0, Math.min(y, maxY));
-
-                btn.style.left = x + 'px';
-                btn.style.top = y + 'px';
-                btn.style.right = 'auto';
-            });
-
-            btn.addEventListener('pointerup', function () {
-                if (!dragging) return;
-                dragging = false;
-
-                const rect = btn.getBoundingClientRect();
-
-                localStorage.setItem('homeLinkPos', JSON.stringify({
-                    x: rect.left,
-                    y: rect.top
-                }));
-            });
-
-            btn.addEventListener('click', function (e) {
-                if (moved) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    moved = false;
-                }
-            });
-
-            window.addEventListener('resize', function () {
-                const rect = btn.getBoundingClientRect();
-
-                let x = Math.min(rect.left, window.innerWidth - btn.offsetWidth);
-                let y = Math.min(rect.top, window.innerHeight - btn.offsetHeight);
-
-                x = Math.max(0, x);
-                y = Math.max(0, y);
-
-                btn.style.left = x + 'px';
-                btn.style.top = y + 'px';
-                btn.style.right = 'auto';
-
-                localStorage.setItem('homeLinkPos', JSON.stringify({x, y}));
-            });
-        })();
-    </script>
 </head>
 
 <body>
@@ -2020,6 +1924,102 @@
                 </section>
             `;
         }
+
+        
+        (function () {
+            const btn = document.querySelector('.home-link');
+            if (!btn) return;
+
+            let startX = 0;
+            let startY = 0;
+            let btnX = 0;
+            let btnY = 0;
+            let moved = false;
+            let dragging = false;
+
+            const saved = localStorage.getItem('homeLinkPos');
+            if (saved) {
+                const pos = JSON.parse(saved);
+                btn.style.left = pos.x + 'px';
+                btn.style.top = pos.y + 'px';
+                btn.style.right = 'auto';
+            }
+
+            btn.addEventListener('pointerdown', function (e) {
+                dragging = true;
+                moved = false;
+
+                const rect = btn.getBoundingClientRect();
+
+                startX = e.clientX;
+                startY = e.clientY;
+                btnX = rect.left;
+                btnY = rect.top;
+
+                btn.setPointerCapture(e.pointerId);
+            });
+
+            btn.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                    moved = true;
+                }
+
+                let x = btnX + dx;
+                let y = btnY + dy;
+
+                const maxX = window.innerWidth - btn.offsetWidth;
+                const maxY = window.innerHeight - btn.offsetHeight;
+
+                // 防止拖出屏幕
+                x = Math.max(0, Math.min(x, maxX));
+                y = Math.max(0, Math.min(y, maxY));
+
+                btn.style.left = x + 'px';
+                btn.style.top = y + 'px';
+                btn.style.right = 'auto';
+            });
+
+            btn.addEventListener('pointerup', function () {
+                if (!dragging) return;
+                dragging = false;
+
+                const rect = btn.getBoundingClientRect();
+
+                localStorage.setItem('homeLinkPos', JSON.stringify({
+                    x: rect.left,
+                    y: rect.top
+                }));
+            });
+
+            btn.addEventListener('click', function (e) {
+                if (moved) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    moved = false;
+                }
+            });
+
+            window.addEventListener('resize', function () {
+                const rect = btn.getBoundingClientRect();
+
+                let x = Math.min(rect.left, window.innerWidth - btn.offsetWidth);
+                let y = Math.min(rect.top, window.innerHeight - btn.offsetHeight);
+
+                x = Math.max(0, x);
+                y = Math.max(0, y);
+
+                btn.style.left = x + 'px';
+                btn.style.top = y + 'px';
+                btn.style.right = 'auto';
+
+                localStorage.setItem('homeLinkPos', JSON.stringify({x, y}));
+            });
+        })();
 
         function setOrderStatus(id, status) {
             const o = data.orders.find(x => x.id === id);

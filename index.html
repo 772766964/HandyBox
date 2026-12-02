@@ -1402,15 +1402,17 @@
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", async function () {
         try {
-          await navigator.serviceWorker.register("./sw.js", {
-            updateViaCache: "none"
-          });
+          const existingRegistration = await navigator.serviceWorker.getRegistration();
 
-          // 重要：
-          // 这里不再 registration.update()
-          // 默认不主动联网更新。
-          // 只有点击“联网更新离线数据”按钮时才检查更新。
-          console.log("Service Worker 已注册，当前为离线优先模式。");
+          if (!existingRegistration) {
+            await navigator.serviceWorker.register("./sw.js", {
+              updateViaCache: "none"
+            });
+
+            console.log("Service Worker 首次注册完成");
+          } else {
+            console.log("Service Worker 已存在，不主动检查更新");
+          }
         } catch (error) {
           console.error("Service Worker 注册失败：", error);
         }
