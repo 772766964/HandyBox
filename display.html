@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Display</title>
+
   <style>
     * {
       box-sizing: border-box;
@@ -13,18 +14,25 @@
     body {
       margin: 0;
       width: 100%;
-      height: 100%;
+      min-height: 100%;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
     body {
-      background: #111;
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,0.12), transparent 34%),
+        linear-gradient(135deg, #111 0%, #181818 55%, #050505 100%);
       color: #fff;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
     }
 
     .page {
       min-height: 100vh;
-      padding: 20px;
+      padding: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -32,47 +40,91 @@
 
     .panel {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
+      padding: 26px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.45);
     }
 
     h1 {
-      margin: 0 0 8px;
-      font-size: 28px;
+      margin: 0 0 4px;
+      font-size: 34px;
+      line-height: 1.1;
       text-align: center;
+      letter-spacing: -0.04em;
+    }
+
+    .sub-title {
+      margin: 0 0 8px;
+      color: rgba(255,255,255,0.58);
+      text-align: center;
+      font-size: 14px;
     }
 
     textarea {
       width: 100%;
-      min-height: 140px;
-      padding: 14px;
-      border-radius: 12px;
-      border: none;
+      min-height: 150px;
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
       outline: none;
       resize: vertical;
       font-size: 20px;
       line-height: 1.5;
+      color: #fff;
+      background: rgba(0,0,0,0.35);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    textarea::placeholder {
+      color: rgba(255,255,255,0.35);
+    }
+
+    textarea:focus {
+      border-color: rgba(255,255,255,0.42);
+      background: rgba(0,0,0,0.48);
+      box-shadow: 0 0 0 4px rgba(255,255,255,0.08);
     }
 
     button {
       border: none;
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 14px 18px;
-      font-size: 18px;
+      font-size: 17px;
       cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s, background 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active {
+      transform: scale(0.98);
     }
 
     .btn-main {
       background: #fff;
       color: #000;
-      font-weight: 700;
+      font-weight: 800;
+    }
+
+    .btn-main:hover {
+      background: #f1f1f1;
     }
 
     .btn-secondary {
-      background: #333;
+      background: rgba(255,255,255,0.12);
       color: #fff;
+      font-weight: 700;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.18);
     }
 
     .btn-row {
@@ -83,8 +135,9 @@
 
     .hint {
       text-align: center;
-      color: #aaa;
+      color: rgba(255,255,255,0.48);
       font-size: 14px;
+      line-height: 1.6;
     }
 
     #displayPage {
@@ -94,15 +147,19 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      padding: env(safe-area-inset-top) env(safe-area-inset-right)
-               env(safe-area-inset-bottom) env(safe-area-inset-left);
+      padding:
+        env(safe-area-inset-top)
+        env(safe-area-inset-right)
+        env(safe-area-inset-bottom)
+        env(safe-area-inset-left);
       z-index: 10;
+      cursor: pointer;
     }
 
     #stage {
       width: 100vw;
       height: 100vh;
-      padding: 3vw;
+      padding: 4vw;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -110,83 +167,143 @@
     }
 
     #displayText {
-      width: 100%;
-      max-height: 100%;
+      display: inline-block;
+      max-width: none;
+      max-height: none;
       text-align: center;
-      font-weight: 900;
+      font-weight: 950;
       line-height: 0.95;
-      letter-spacing: 0.02em;
-      white-space: pre-wrap;
-      word-break: break-word;
-      overflow-wrap: anywhere;
+      letter-spacing: 0.01em;
+
+      white-space: nowrap;
+
+      overflow: visible;
+      user-select: none;
+      text-wrap: nowrap;
     }
 
     dialog {
-      width: min(92vw, 420px);
+      width: min(92vw, 460px);
       border: none;
-      border-radius: 16px;
-      padding: 20px;
+      border-radius: 22px;
+      padding: 22px;
       background: #fff;
       color: #000;
+      box-shadow: 0 24px 90px rgba(0,0,0,0.45);
     }
 
     dialog::backdrop {
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(0,0,0,0.64);
+      backdrop-filter: blur(5px);
+    }
+
+    dialog h2 {
+      margin: 0 0 16px;
+      font-size: 24px;
+      letter-spacing: -0.03em;
     }
 
     .setting-row {
-      display: flex;
+      display: grid;
+      grid-template-columns: 92px 1fr auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin: 16px 0;
+      gap: 12px;
+      margin: 18px 0;
       font-size: 16px;
     }
 
+    .setting-row label {
+      color: #333;
+      font-weight: 700;
+    }
+
     input[type="color"] {
-      width: 64px;
-      height: 40px;
+      width: 58px;
+      height: 42px;
+      padding: 0;
       border: none;
       background: transparent;
       cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #000;
+    }
+
+    .range-value {
+      min-width: 46px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #555;
     }
 
     .dialog-actions {
       display: flex;
       justify-content: flex-end;
       gap: 10px;
-      margin-top: 18px;
+      margin-top: 22px;
     }
 
     .dialog-actions button {
-      padding: 10px 16px;
+      padding: 11px 16px;
       font-size: 16px;
+      border-radius: 14px;
     }
 
     .black-btn {
       background: #000;
       color: #fff;
+      font-weight: 700;
     }
 
     .gray-btn {
       background: #eee;
       color: #000;
+      font-weight: 700;
+    }
+
+    @media (max-width: 420px) {
+      .page {
+        padding: 16px;
+      }
+
+      .panel {
+        padding: 20px;
+        border-radius: 20px;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+
+      .btn-row {
+        grid-template-columns: 1fr;
+      }
+
+      .setting-row {
+        grid-template-columns: 80px 1fr auto;
+      }
     }
   </style>
 </head>
+
 <body>
   <main class="page" id="editPage">
     <section class="panel">
       <h1><a href="./index.html">Display</a></h1>
+      <p class="sub-title">输入内容，一键全屏展示</p>
 
-      <textarea id="inputText" placeholder="输入要展示的内容">这家味道怎么样？</textarea>
+      <textarea id="inputText" placeholder="输入要展示的内容">Hi</textarea>
 
       <div class="btn-row">
         <button class="btn-secondary" id="settingBtn">设置</button>
         <button class="btn-main" id="showBtn">展示</button>
       </div>
 
-      <div class="hint">默认黑底白字。展示后点击屏幕可退出。</div>
+      <div class="hint">
+        默认黑底白字，优先单行显示。展示后点击屏幕可退出。
+      </div>
     </section>
   </main>
 
@@ -202,11 +319,19 @@
     <div class="setting-row">
       <label for="bgColor">底色</label>
       <input type="color" id="bgColor" value="#000000">
+      <span></span>
     </div>
 
     <div class="setting-row">
       <label for="textColor">字颜色</label>
       <input type="color" id="textColor" value="#ffffff">
+      <span></span>
+    </div>
+
+    <div class="setting-row">
+      <label for="fontScale">字体大小</label>
+      <input type="range" id="fontScale" min="20" max="100" step="1" value="100">
+      <span class="range-value" id="fontScaleValue">100%</span>
     </div>
 
     <div class="dialog-actions">
@@ -225,28 +350,60 @@
 
     const bgColor = document.getElementById("bgColor");
     const textColor = document.getElementById("textColor");
+    const fontScale = document.getElementById("fontScale");
+    const fontScaleValue = document.getElementById("fontScaleValue");
 
     const displayPage = document.getElementById("displayPage");
     const stage = document.getElementById("stage");
     const displayText = document.getElementById("displayText");
 
+    function updateFontScaleText() {
+      fontScaleValue.textContent = `${fontScale.value}%`;
+    }
+
+    function getStageInnerSize() {
+      const style = getComputedStyle(stage);
+
+      const paddingX =
+        parseFloat(style.paddingLeft) +
+        parseFloat(style.paddingRight);
+
+      const paddingY =
+        parseFloat(style.paddingTop) +
+        parseFloat(style.paddingBottom);
+
+      return {
+        width: Math.max(1, stage.clientWidth - paddingX),
+        height: Math.max(1, stage.clientHeight - paddingY)
+      };
+    }
+
+    function normalizeToOneLine(text) {
+      return text
+        .trim()
+        .replace(/\s*\n+\s*/g, " ")
+        .replace(/\s{2,}/g, " ");
+    }
+
     function fitText() {
-      const stageWidth = stage.clientWidth;
-      const stageHeight = stage.clientHeight;
+      const { width, height } = getStageInnerSize();
+
+      const scale = Number(fontScale.value) / 100;
 
       let low = 1;
-      let high = 1000;
+      let high = Math.max(width, height) * 2;
       let best = 1;
 
-      displayText.style.width = stageWidth + "px";
+      displayText.style.whiteSpace = "nowrap";
+      displayText.style.fontSize = "1px";
 
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 32; i++) {
         const mid = (low + high) / 2;
-        displayText.style.fontSize = mid + "px";
+        displayText.style.fontSize = `${mid}px`;
 
         const fits =
-          displayText.scrollWidth <= stageWidth + 1 &&
-          displayText.scrollHeight <= stageHeight + 1;
+          displayText.scrollWidth <= width + 1 &&
+          displayText.scrollHeight <= height + 1;
 
         if (fits) {
           best = mid;
@@ -256,26 +413,26 @@
         }
       }
 
-      displayText.style.fontSize = best + "px";
+      displayText.style.fontSize = `${Math.max(1, best * scale)}px`;
     }
 
     function showDisplay() {
-      const text = inputText.value.trim() || " ";
+      const text = normalizeToOneLine(inputText.value) || " ";
 
       displayText.textContent = text;
       displayPage.style.background = bgColor.value;
       displayText.style.color = textColor.value;
       displayPage.style.display = "flex";
 
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         fitText();
+      });
 
-        if (displayPage.requestFullscreen) {
-          displayPage.requestFullscreen().catch(() => {});
-        } else if (displayPage.webkitRequestFullscreen) {
-          displayPage.webkitRequestFullscreen();
-        }
-      }, 50);
+      if (displayPage.requestFullscreen) {
+        displayPage.requestFullscreen().catch(() => {});
+      } else if (displayPage.webkitRequestFullscreen) {
+        displayPage.webkitRequestFullscreen();
+      }
     }
 
     function hideDisplay() {
@@ -303,11 +460,37 @@
     resetBtn.addEventListener("click", () => {
       bgColor.value = "#000000";
       textColor.value = "#ffffff";
+      fontScale.value = "100";
+      updateFontScaleText();
+
+      if (displayPage.style.display === "flex") {
+        fitText();
+      }
+    });
+
+    fontScale.addEventListener("input", () => {
+      updateFontScaleText();
+
+      if (displayPage.style.display === "flex") {
+        fitText();
+      }
+    });
+
+    bgColor.addEventListener("input", () => {
+      if (displayPage.style.display === "flex") {
+        displayPage.style.background = bgColor.value;
+      }
+    });
+
+    textColor.addEventListener("input", () => {
+      if (displayPage.style.display === "flex") {
+        displayText.style.color = textColor.value;
+      }
     });
 
     window.addEventListener("resize", () => {
       if (displayPage.style.display === "flex") {
-        setTimeout(fitText, 100);
+        requestAnimationFrame(fitText);
       }
     });
 
@@ -316,6 +499,14 @@
         setTimeout(fitText, 300);
       }
     });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (displayPage.style.display === "flex") {
+        requestAnimationFrame(fitText);
+      }
+    });
+
+    updateFontScaleText();
   </script>
 </body>
 </html>

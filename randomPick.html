@@ -762,7 +762,7 @@
 </head>
 
 <body>
-  <a href="./index.html"><div id="app" class="app"></div></a>
+  <div id="app" class="app"></div>
 
   <div id="modalMask" class="modal-mask" onclick="closeModalByMask(event)">
     <div id="modal" class="modal" onclick="event.stopPropagation()"></div>
@@ -1258,7 +1258,7 @@
           <div class="brand" onclick="goHome()" role="button">
             <div class="logo">RP</div>
             <div class="brand-title">
-              <h1>${escapeHTML(title)}</h1>
+              <a href="./index.html"><h1>${escapeHTML(title)}</h1></a>
               <p>${escapeHTML(subtitle)}</p>
             </div>
           </div>
