@@ -1,4 +1,4 @@
-const CACHE_NAME = "handybox-v2.3.2";
+const CACHE_NAME = "handybox-v2.3.3";
 
 const APP_ASSETS = [
   "./",
@@ -26,28 +26,37 @@ const APP_ASSETS = [
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(APP_ASSETS);
-    })
-  );
+    (async function () {
+      const cache = await caches.open(CACHE_NAME);
 
-  self.skipWaiting();
+      // cache: "reload" 可以尽量绕过 HTTP 缓存，拿服务器上的新文件
+      await cache.addAll(
+        APP_ASSETS.map(function (url) {
+          return new Request(url, { cache: "reload" });
+        })
+      );
+
+      await self.skipWaiting();
+    })()
+  );
 });
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
-    caches.keys().then(function (cacheNames) {
-      return Promise.all(
+    (async function () {
+      const cacheNames = await caches.keys();
+
+      await Promise.all(
         cacheNames.map(function (cacheName) {
           if (cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
       );
-    })
-  );
 
-  self.clients.claim();
+      await self.clients.claim();
+    })()
+  );
 });
 
 self.addEventListener("fetch", function (event) {
@@ -55,21 +64,41 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
+  // HTML 页面导航：网络优先，离线时用缓存
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      (async function () {
+        try {
+          const networkResponse = await fetch(
+            new Request(event.request, { cache: "no-store" })
+          );
+
+          const cache = await caches.open(CACHE_NAME);
+          cache.put(event.request, networkResponse.clone());
+
+          return networkResponse;
+        } catch (error) {
+          return (
+            (await caches.match(event.request)) ||
+            (await caches.match("./index.html"))
+          );
+        }
+      })()
+    );
+
+    return;
+  }
+
+  // 其他资源：缓存优先，保证离线可用
   event.respondWith(
-    caches.match(event.request).then(function (cachedResponse) {
+    (async function () {
+      const cachedResponse = await caches.match(event.request);
+
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      return fetch(event.request)
-        .then(function (networkResponse) {
-          return networkResponse;
-        })
-        .catch(function () {
-          if (event.request.mode === "navigate") {
-            return caches.match("./index.html");
-          }
-        });
-    })
+      return fetch(event.request);
+    })()
   );
 });

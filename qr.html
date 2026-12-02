@@ -1247,17 +1247,26 @@
     els.copySvgBtn.addEventListener("click", copySvg);
 
     generate();
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", function () {
-        navigator.serviceWorker.register("./sw.js")
-          .then(function () {
-            console.log("Service Worker 注册成功");
-          })
-          .catch(function (error) {
-            console.warn("Service Worker 注册失败", error);
-          });
-      });
-    }
+    
+  const APP_VERSION = "2.3.3";
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", async function () {
+      try {
+        const registration = await navigator.serviceWorker.register(
+          "./sw.js?v=" + APP_VERSION,
+          {
+            updateViaCache: "none"
+          }
+        );
+
+        // 主动检查更新
+        registration.update();
+      } catch (error) {
+        console.error("Service Worker 注册失败：", error);
+      }
+    });
+  }
   </script>
 </body>
 </html>

@@ -83,20 +83,16 @@
       }
     }
 
-    .portrait-tip {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 99;
-      background:
-        radial-gradient(circle at center, #272733 0%, #111118 70%);
-      color: #fff;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 18px;
-      text-align: center;
-      padding: 24px;
+    @media (orientation: portrait) {
+      .app {
+        width: 100dvh;
+        height: 100dvw;
+        transform: rotate(90deg);
+        transform-origin: left top;
+        position: fixed;
+        left: 100vw;
+        top: 0;
+      }
     }
 
     .portrait-tip .phone {
@@ -132,12 +128,6 @@
       }
     }
 
-    @media (orientation: portrait) {
-      .portrait-tip {
-        display: flex;
-      }
-    }
-
     .hud {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -155,6 +145,12 @@
       line-height: 1.1;
       text-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
       flex: 0 0 auto;
+      pointer-events: auto;
+    }
+
+    .title a {
+      color: inherit;
+      text-decoration: none;
     }
 
     .title strong {
@@ -498,6 +494,12 @@
       transform: rotate(-12deg);
     }
 
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .cylinder-wrap {
       position: absolute;
       left: 38%;
@@ -602,7 +604,8 @@
         0 2px 8px rgba(0, 0, 0, 0.45);
       transform:
         rotate(calc(var(--i) * 60deg)) translateY(-95%);
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
     }
 
     .chamber::before {
@@ -710,12 +713,6 @@
 </head>
 
 <body>
-  <div class="portrait-tip">
-    <div class="phone"></div>
-    <h2>请横屏体验</h2>
-    <p>该页面已针对手机横屏布局优化</p>
-  </div>
-
   <main class="app" id="app">
     <div class="screen-flash" id="screenFlash"></div>
 
@@ -784,6 +781,7 @@
 
       const loaded = new Array(6).fill(false);
 
+      let gameOver = false;
       let bulletsVisible = false;
       let rotation = 0;
       let isDragging = false;
@@ -931,18 +929,23 @@
 
         chambers.forEach((chamber, index) => {
           chamber.classList.toggle("loaded", bulletsVisible && loaded[index]);
-          chamber.setAttribute("aria-pressed", bulletsVisible && loaded[index] ? "true" : "false");
+          chamber.setAttribute("aria-pressed", loaded[index] ? "true" : "false");
         });
 
         countText.textContent = `子弹 ${count} / 6`;
 
-        if (message) {
+        if (gameOver) {
+          statusText.textContent = message || "游戏结束";
+        } else if (message) {
           statusText.textContent = message;
         } else {
           statusText.textContent = bulletsVisible ? "位置已显示" : "位置隐藏";
         }
 
         revealBtn.textContent = bulletsVisible ? "隐藏子弹" : "查看子弹";
+
+        fireBtn.disabled = gameOver;
+        spinBtn.disabled = gameOver;
 
         updateActiveChamber();
       }
@@ -1020,19 +1023,31 @@
 
       function loadRandomBullet() {
         loaded.fill(false);
+
         const index = Math.floor(Math.random() * 6);
         loaded[index] = true;
+
         bulletsVisible = false;
+        gameOver = false;
+
         updateUI("已重新装弹");
       }
 
       function clearBullets() {
         loaded.fill(false);
-        bulletsVisible = false;
-        updateUI("已清空");
+
+        bulletsVisible = true;
+        gameOver = false;
+
+        updateUI("已清空，可点击弹孔指定装弹");
       }
 
       function fire() {
+        if (gameOver) {
+          updateUI("游戏已结束，请重新装弹");
+          return;
+        }
+
         stopMomentum();
 
         const activeIndex = activeChamberIndex();
@@ -1040,6 +1055,7 @@
 
         if (hasBullet) {
           bulletsVisible = true;
+          gameOver = true;
 
           playGunShotSound();
           showMuzzleFlash();
@@ -1048,17 +1064,13 @@
           playClassAnimation(revolver, "recoil");
           playClassAnimation(app, "shake");
 
-          updateUI(`击发！弹孔 ${activeIndex + 1}`);
+          updateUI(`击发！弹孔 ${activeIndex + 1}，游戏结束`);
         } else {
           playDryFireSound();
           playClassAnimation(revolver, "dry");
 
           updateUI(`空枪：弹孔 ${activeIndex + 1}`);
 
-          /*
-            模拟扣动扳机后弹膛进入下一格。
-            这里旋转 60 度，使下一格靠近枪管。
-          */
           animateRotation(rotation + 60, 220);
         }
       }
@@ -1088,6 +1100,10 @@
       }
 
       cylinder.addEventListener("pointerdown", (event) => {
+        if (gameOver) {
+          updateUI("游戏已结束，请重新装弹");
+          return;
+        }
         event.preventDefault();
 
         stopMomentum();
@@ -1146,6 +1162,39 @@
         isDragging = false;
         pointerId = null;
         cylinder.classList.remove("dragging");
+      });
+
+      spinBtn.addEventListener("click", () => {
+        if (gameOver) {
+          updateUI("游戏已结束，请重新装弹");
+          return;
+        }
+
+        stopMomentum();
+
+        const extraTurns = 720 + Math.random() * 1080;
+        const direction = Math.random() > 0.5 ? 1 : -1;
+        const target = rotation + extraTurns * direction;
+
+        animateRotation(target, 900);
+      });
+
+      chambers.forEach((chamber) => {
+        chamber.addEventListener("click", (event) => {
+          event.stopPropagation();
+
+          if (gameOver) {
+            updateUI("游戏已结束，请重新装弹");
+            return;
+          }
+
+          const index = Number(chamber.dataset.index);
+
+          loaded[index] = !loaded[index];
+          bulletsVisible = true;
+
+          updateUI(loaded[index] ? `已在弹孔 ${index + 1} 装弹` : `已移除弹孔 ${index + 1} 的子弹`);
+        });
       });
 
       fireBtn.addEventListener("click", fire);
