@@ -1013,6 +1013,20 @@
         glow: "rgba(226, 232, 240, 0.2)"
       },
       {
+        title: "Gomoku",
+        desc: "五子棋。",
+        icon: "●",
+        href: "./gomoku.html",
+        glow: "rgba(248, 113, 113, 0.25)"
+      },
+      {
+        title: "XiangQi",
+        desc: "象棋。",
+        icon: "👑",
+        href: "./xiangqi.html",
+        glow: "rgba(248, 113, 113, 0.25)"
+      },
+      {
         title: "Truth Or Dare",
         desc: "真心话大冒险。",
         icon: "🎭",
@@ -1071,7 +1085,7 @@
 
     renderTools();
 
-    const APP_VERSION = "2.3.4";
+    const APP_VERSION = "2.4";
 
     const settingsToggle = document.getElementById("settingsToggle");
     const settingsClose = document.getElementById("settingsClose");
@@ -1241,6 +1255,17 @@
       });
     }
 
+    function withTimeout(promise, timeout, message) {
+      return Promise.race([
+        promise,
+        new Promise(function (_, reject) {
+          setTimeout(function () {
+            reject(new Error(message || "操作超时"));
+          }, timeout);
+        })
+      ]);
+    }
+
     async function activateWaitingServiceWorkerIfAny(registration) {
       const waitingWorker = registration.waiting;
 
@@ -1285,12 +1310,24 @@
         let registration = await navigator.serviceWorker.getRegistration();
 
         if (!registration) {
-          registration = await navigator.serviceWorker.register("./sw.js", {
-            updateViaCache: "none"
-          });
+          setUpdateMessage("正在注册 Service Worker...");
+
+          registration = await withTimeout(
+            navigator.serviceWorker.register("./sw.js", {
+              updateViaCache: "none"
+            }),
+            10000,
+            "Service Worker 注册超时，请检查 sw.js 是否存在或是否可访问。"
+          );
         }
 
-        await navigator.serviceWorker.ready;
+        setUpdateMessage("正在等待 Service Worker 激活...");
+
+        registration = await withTimeout(
+          navigator.serviceWorker.ready,
+          10000,
+          "Service Worker 激活超时。可能是 sw.js 安装失败，或缓存列表里有文件 404。"
+        );
 
         setUpdateMessage("正在检查应用更新...");
 
@@ -1420,4 +1457,5 @@
     }
   </script>
 </body>
+
 </html>

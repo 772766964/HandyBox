@@ -1,27 +1,29 @@
-const CACHE_NAME = "handybox-v2.3.4";
+const CACHE_NAME = "handybox-v2.4";
 
 const APP_ASSETS = [
   "./",
   "./bmiCalc.html",
-  "./recipe.html",
-  "./display.html",
   "./cardBox.html",
   "./dice.html",
+  "./display.html",
+  "./gomoku.html",
   "./guandan.html",
-  "./index.html",
   "./lifeCounter.html",
-  "./randomPick.html",
-  "./russianRoulette.html",
+  "./manifest.webmanifest",
   "./passwordGenerator.html",
   "./pomodoro.html",
   "./qr.html",
+  "./randomPick.html",
+  "./recipe.html",
+  "./index.html",
+  "./russianRoulette.html",
   "./scoreBoard.html",
   "./spinWheel.html",
   "./truthOrDare.html",
-  "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"
+  "./xiangqi.html",
 ];
 
 async function precacheApp() {
@@ -73,7 +75,25 @@ async function refreshAppCache() {
 }
 
 self.addEventListener("install", function (event) {
-  event.waitUntil(precacheApp());
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async function (cache) {
+      for (const url of APP_FILES) {
+        try {
+          const response = await fetch(url, {
+            cache: "reload"
+          });
+
+          if (response.ok) {
+            await cache.put(url, response);
+          } else {
+            console.warn("缓存失败：", url, response.status);
+          }
+        } catch (error) {
+          console.warn("缓存异常：", url, error);
+        }
+      }
+    })
+  );
 });
 
 self.addEventListener("activate", function (event) {

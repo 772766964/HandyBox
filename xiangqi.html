@@ -1,0 +1,1309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<title>离线象棋</title>
+<style>
+  :root{
+    --bg:#17130f;
+    --panel:#262018;
+    --text:#f8ead4;
+    --muted:#c9ad83;
+    --accent:#e2a84a;
+    --danger:#e15b4f;
+    --ok:#61c07b;
+    --line:#5b3316;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;
+    width:100%;
+    min-height:100%;
+    background:radial-gradient(circle at top,#30251a,#14110e 72%);
+    color:var(--text);
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    overflow-x:hidden;
+  }
+
+  body{
+    display:flex;
+    justify-content:center;
+    padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);
+  }
+
+  .app{
+    width:min(100%,720px);
+    min-height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+  }
+
+  header{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:8px 2px 2px;
+  }
+
+  .title{
+    font-size:18px;
+    font-weight:800;
+    letter-spacing:.08em;
+    white-space:nowrap;
+  }
+
+  .badge{
+    font-size:12px;
+    color:#2b1d0f;
+    background:linear-gradient(135deg,#ffd989,#c58a2b);
+    padding:3px 8px;
+    border-radius:999px;
+    font-weight:700;
+  }
+
+  #status{
+    width:100%;
+    min-height:30px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    font-size:15px;
+    color:#ffe5b9;
+    background:rgba(0,0,0,.22);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:10px;
+    padding:6px 10px;
+  }
+
+  .board-shell{
+    width:min(96vw,86dvh,640px);
+    height:min(96vw,86dvh,640px);
+    max-width:100%;
+    position:relative;
+    border-radius:18px;
+    padding:8px;
+    background:
+      linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.03)),
+      #322318;
+    box-shadow:
+      0 18px 42px rgba(0,0,0,.5),
+      inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+
+  canvas{
+    display:block;
+    width:100%;
+    height:100%;
+    border-radius:13px;
+    touch-action:manipulation;
+    user-select:none;
+    background:#c68b44;
+  }
+
+  .toolbar{
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:8px;
+  }
+
+  button,.btn{
+    appearance:none;
+    border:0;
+    border-radius:12px;
+    background:linear-gradient(180deg,#493525,#2c2118);
+    color:#ffe8c2;
+    font-weight:700;
+    font-size:14px;
+    padding:10px 8px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.24);
+  }
+
+  button:active{
+    transform:translateY(1px);
+    filter:brightness(1.08);
+  }
+
+  .danger{color:#ffd5d0;background:linear-gradient(180deg,#69332e,#3a201d)}
+  .primary{color:#2a1b0c;background:linear-gradient(180deg,#ffd98a,#c88e34)}
+  .ok{color:#dcffe6;background:linear-gradient(180deg,#2f6945,#203d2d)}
+
+  .captured{
+    width:100%;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  .cap-box{
+    min-height:34px;
+    border-radius:10px;
+    padding:6px 8px;
+    background:rgba(0,0,0,.18);
+    border:1px solid rgba(255,255,255,.06);
+    overflow:hidden;
+  }
+
+  .cap-box b{color:#ffe5b9}
+
+  dialog{
+    width:min(92vw,420px);
+    border:0;
+    border-radius:18px;
+    padding:0;
+    color:var(--text);
+    background:#211a14;
+    box-shadow:0 24px 70px rgba(0,0,0,.65);
+  }
+
+  dialog::backdrop{
+    background:rgba(0,0,0,.55);
+    backdrop-filter:blur(3px);
+  }
+
+  .dlg-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px 16px;
+    border-bottom:1px solid rgba(255,255,255,.08);
+  }
+
+  .dlg-head h3{
+    margin:0;
+    font-size:18px;
+  }
+
+  .dlg-body{
+    padding:12px 16px 16px;
+    display:grid;
+    gap:12px;
+  }
+
+  label.row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    font-size:14px;
+  }
+
+  select,input[type="checkbox"]{
+    accent-color:#e2a84a;
+  }
+
+  select{
+    width:150px;
+    border:0;
+    border-radius:10px;
+    padding:8px;
+    color:#ffe8c2;
+    background:#36291e;
+  }
+
+  .small{
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.5;
+  }
+
+  @media (max-height:680px){
+    .title{font-size:16px}
+    #status{font-size:13px;min-height:26px;padding:4px 8px}
+    button{padding:8px 6px;font-size:13px}
+    .captured{display:none}
+    header{padding-top:4px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title">离线中国象棋</div>
+    <div class="badge">PWA 单机版</div>
+  </header>
+
+  <div id="status">红方先行</div>
+
+  <div class="board-shell">
+    <canvas id="board"></canvas>
+  </div>
+
+  <div class="toolbar">
+    <button id="undoBtn">悔棋</button>
+    <button id="flipBtn">翻转</button>
+    <button id="newBtn" class="danger">重开</button>
+    <button id="settingBtn" class="primary">设置</button>
+  </div>
+
+  <div class="captured">
+    <div class="cap-box" id="redCap"><b>红方吃子：</b></div>
+    <div class="cap-box" id="blackCap"><b>黑方吃子：</b></div>
+  </div>
+</div>
+
+<dialog id="settingDlg">
+  <div class="dlg-head">
+    <h3>棋局设置</h3>
+    <button id="closeSetting">关闭</button>
+  </div>
+  <div class="dlg-body">
+    <label class="row">
+      <span>二次点击确认落子</span>
+      <input type="checkbox" id="confirmMove">
+    </label>
+
+    <label class="row">
+      <span>显示可走位置</span>
+      <input type="checkbox" id="showHints">
+    </label>
+
+    <label class="row">
+      <span>显示坐标</span>
+      <input type="checkbox" id="showCoords">
+    </label>
+
+    <label class="row">
+      <span>棋盘主题</span>
+      <select id="boardTheme">
+        <option value="wood">暖木棋盘</option>
+        <option value="paper">宣纸棋盘</option>
+        <option value="dark">暗色棋盘</option>
+      </select>
+    </label>
+
+    <label class="row">
+      <span>棋子样式</span>
+      <select id="pieceTheme">
+        <option value="classic">古典圆子</option>
+        <option value="flat">简洁扁平</option>
+        <option value="jade">玉石质感</option>
+      </select>
+    </label>
+
+    <div class="small">
+      小屏幕建议开启“二次点击确认落子”：第一次点目标位置只预览，第二次点同一位置才真正落子。
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+
+  const canvas = document.getElementById("board");
+  const ctx = canvas.getContext("2d");
+
+  const statusEl = document.getElementById("status");
+  const redCapEl = document.getElementById("redCap");
+  const blackCapEl = document.getElementById("blackCap");
+
+  const settingDlg = document.getElementById("settingDlg");
+
+  const STORE_GAME = "pwa_xiangqi_game_v2";
+  const STORE_SETTING = "pwa_xiangqi_setting_v2";
+
+  const TYPE_NAME = {
+    red:{K:"帅",A:"仕",B:"相",N:"马",R:"车",C:"炮",P:"兵"},
+    black:{K:"将",A:"士",B:"象",N:"马",R:"车",C:"炮",P:"卒"}
+  };
+
+  const SIDE_NAME = {red:"红方", black:"黑方"};
+  const OPP = {red:"black", black:"red"};
+
+  const boardThemes = {
+    wood:{
+      bg1:"#d9a157",
+      bg2:"#b8742f",
+      line:"#5b2e12",
+      river:"rgba(90,43,12,.16)",
+      text:"#6d3414",
+      point:"#5b2e12"
+    },
+    paper:{
+      bg1:"#ead9b6",
+      bg2:"#d8bd83",
+      line:"#684322",
+      river:"rgba(104,67,34,.12)",
+      text:"#75502b",
+      point:"#684322"
+    },
+    dark:{
+      bg1:"#3c2b1f",
+      bg2:"#191512",
+      line:"#c08b4f",
+      river:"rgba(255,214,142,.08)",
+      text:"#dfbd82",
+      point:"#c08b4f"
+    }
+  };
+
+  let settings = {
+    confirm:true,
+    hints:true,
+    coords:false,
+    boardTheme:"wood",
+    pieceTheme:"classic"
+  };
+
+  let state = {
+    board:null,
+    turn:"red",
+    selected:null,
+    pending:null,
+    last:null,
+    flipped:false,
+    over:false,
+    history:[],
+    captured:{red:[], black:[]}
+  };
+
+  let geom = {
+    size:0,
+    ox:0,
+    oy:0,
+    cell:0
+  };
+
+  function piece(side,type){
+    return {side,type};
+  }
+
+  function emptyBoard(){
+    return Array.from({length:10}, () => Array(9).fill(null));
+  }
+
+  function initialBoard(){
+    const b = emptyBoard();
+
+    const back = ["R","N","B","A","K","A","B","N","R"];
+    for(let x=0;x<9;x++){
+      b[0][x] = piece("black",back[x]);
+      b[9][x] = piece("red",back[x]);
+    }
+
+    b[2][1] = piece("black","C");
+    b[2][7] = piece("black","C");
+    b[7][1] = piece("red","C");
+    b[7][7] = piece("red","C");
+
+    for(const x of [0,2,4,6,8]){
+      b[3][x] = piece("black","P");
+      b[6][x] = piece("red","P");
+    }
+
+    return b;
+  }
+
+  function cloneBoard(b){
+    return b.map(row => row.map(p => p ? {...p} : null));
+  }
+
+  function resetGame(){
+    state.board = initialBoard();
+    state.turn = "red";
+    state.selected = null;
+    state.pending = null;
+    state.last = null;
+    state.over = false;
+    state.history = [];
+    state.captured = {red:[], black:[]};
+    setStatus("红方先行");
+    saveGame();
+    draw();
+    renderCaptured();
+  }
+
+  function saveSettings(){
+    localStorage.setItem(STORE_SETTING, JSON.stringify(settings));
+  }
+
+  function loadSettings(){
+    try{
+      const raw = localStorage.getItem(STORE_SETTING);
+      if(raw) settings = {...settings, ...JSON.parse(raw)};
+    }catch{}
+  }
+
+  function saveGame(){
+    const data = {
+      board:state.board,
+      turn:state.turn,
+      last:state.last,
+      flipped:state.flipped,
+      over:state.over,
+      captured:state.captured
+    };
+    localStorage.setItem(STORE_GAME, JSON.stringify(data));
+  }
+
+  function loadGame(){
+    try{
+      const raw = localStorage.getItem(STORE_GAME);
+      if(!raw) return false;
+      const data = JSON.parse(raw);
+      if(!data.board || !Array.isArray(data.board) || data.board.length !== 10) return false;
+
+      state.board = data.board;
+      state.turn = data.turn || "red";
+      state.last = data.last || null;
+      state.flipped = !!data.flipped;
+      state.over = !!data.over;
+      state.captured = data.captured || {red:[], black:[]};
+      state.selected = null;
+      state.pending = null;
+      state.history = [];
+      setStatus(state.over ? "棋局已结束，可重新开始" : `${SIDE_NAME[state.turn]}走棋`);
+      return true;
+    }catch{
+      return false;
+    }
+  }
+
+  function setStatus(text){
+    statusEl.textContent = text;
+  }
+
+  function inBoard(x,y){
+    return x >= 0 && x < 9 && y >= 0 && y < 10;
+  }
+
+  function inPalace(side,x,y){
+    if(x < 3 || x > 5) return false;
+    return side === "red" ? y >= 7 && y <= 9 : y >= 0 && y <= 2;
+  }
+
+  function crossedRiver(side,y){
+    return side === "red" ? y <= 4 : y >= 5;
+  }
+
+  function forwardDy(side){
+    return side === "red" ? -1 : 1;
+  }
+
+  function countBetween(b,x1,y1,x2,y2){
+    if(x1 !== x2 && y1 !== y2) return -1;
+    let count = 0;
+
+    if(x1 === x2){
+      const step = y2 > y1 ? 1 : -1;
+      for(let y = y1 + step; y !== y2; y += step){
+        if(b[y][x1]) count++;
+      }
+    }else{
+      const step = x2 > x1 ? 1 : -1;
+      for(let x = x1 + step; x !== x2; x += step){
+        if(b[y1][x]) count++;
+      }
+    }
+    return count;
+  }
+
+  function pseudoMove(b,fx,fy,tx,ty){
+    if(!inBoard(tx,ty)) return false;
+
+    const p = b[fy][fx];
+    if(!p) return false;
+
+    const target = b[ty][tx];
+    const dx = tx - fx;
+    const dy = ty - fy;
+    const adx = Math.abs(dx);
+    const ady = Math.abs(dy);
+
+    switch(p.type){
+      case "K":{
+        if(adx + ady === 1 && inPalace(p.side,tx,ty)) return true;
+
+        // 飞将：将帅同线且中间无子，可以直接吃对方将帅
+        if(dx === 0 && target && target.type === "K" && countBetween(b,fx,fy,tx,ty) === 0){
+          return true;
+        }
+        return false;
+      }
+
+      case "A":{
+        return adx === 1 && ady === 1 && inPalace(p.side,tx,ty);
+      }
+
+      case "B":{
+        if(adx !== 2 || ady !== 2) return false;
+        if(p.side === "red" && ty < 5) return false;
+        if(p.side === "black" && ty > 4) return false;
+
+        const eyeX = fx + dx / 2;
+        const eyeY = fy + dy / 2;
+        return !b[eyeY][eyeX];
+      }
+
+      case "N":{
+        if(!((adx === 1 && ady === 2) || (adx === 2 && ady === 1))) return false;
+
+        let legX = fx;
+        let legY = fy;
+
+        if(adx === 1 && ady === 2){
+          legY = fy + dy / 2;
+        }else{
+          legX = fx + dx / 2;
+        }
+
+        return !b[legY][legX];
+      }
+
+      case "R":{
+        if(dx !== 0 && dy !== 0) return false;
+        return countBetween(b,fx,fy,tx,ty) === 0;
+      }
+
+      case "C":{
+        if(dx !== 0 && dy !== 0) return false;
+        const c = countBetween(b,fx,fy,tx,ty);
+        return target ? c === 1 : c === 0;
+      }
+
+      case "P":{
+        const f = forwardDy(p.side);
+
+        if(dx === 0 && dy === f) return true;
+
+        if(crossedRiver(p.side,fy) && adx === 1 && dy === 0) return true;
+
+        return false;
+      }
+    }
+
+    return false;
+  }
+
+  function findKing(side,b = state.board){
+    for(let y=0;y<10;y++){
+      for(let x=0;x<9;x++){
+        const p = b[y][x];
+        if(p && p.side === side && p.type === "K") return {x,y};
+      }
+    }
+    return null;
+  }
+
+  function isInCheck(side,b = state.board){
+    const king = findKing(side,b);
+    if(!king) return true;
+
+    const enemy = OPP[side];
+
+    for(let y=0;y<10;y++){
+      for(let x=0;x<9;x++){
+        const p = b[y][x];
+        if(!p || p.side !== enemy) continue;
+        if(pseudoMove(b,x,y,king.x,king.y)) return true;
+      }
+    }
+
+    return false;
+  }
+
+  function legalMove(b,fx,fy,tx,ty,side = state.turn){
+    if(!inBoard(fx,fy) || !inBoard(tx,ty)) return false;
+
+    const p = b[fy][fx];
+    if(!p || p.side !== side) return false;
+
+    const target = b[ty][tx];
+    if(target && target.side === p.side) return false;
+
+    if(!pseudoMove(b,fx,fy,tx,ty)) return false;
+
+    const nb = cloneBoard(b);
+    nb[ty][tx] = nb[fy][fx];
+    nb[fy][fx] = null;
+
+    // 不能让自己处于被将军状态，包括将帅照面
+    if(isInCheck(p.side,nb)) return false;
+
+    return true;
+  }
+
+  function legalMovesFrom(x,y){
+    const arr = [];
+    const p = state.board[y][x];
+    if(!p || p.side !== state.turn || state.over) return arr;
+
+    for(let ty=0;ty<10;ty++){
+      for(let tx=0;tx<9;tx++){
+        if(legalMove(state.board,x,y,tx,ty,state.turn)){
+          arr.push({x:tx,y:ty});
+        }
+      }
+    }
+
+    return arr;
+  }
+
+  function hasAnyLegal(side){
+    if(!findKing(side,state.board)) return false;
+
+    for(let y=0;y<10;y++){
+      for(let x=0;x<9;x++){
+        const p = state.board[y][x];
+        if(!p || p.side !== side) continue;
+
+        for(let ty=0;ty<10;ty++){
+          for(let tx=0;tx<9;tx++){
+            if(legalMove(state.board,x,y,tx,ty,side)) return true;
+          }
+        }
+      }
+    }
+
+    return false;
+  }
+
+  function makeMove(m){
+    const {fx,fy,tx,ty} = m;
+    const moving = state.board[fy][fx];
+    const captured = state.board[ty][tx];
+
+    if(!moving) return;
+
+    state.history.push({
+      board:cloneBoard(state.board),
+      turn:state.turn,
+      last:state.last ? {...state.last} : null,
+      over:state.over,
+      captured:{
+        red:state.captured.red.map(p => ({...p})),
+        black:state.captured.black.map(p => ({...p}))
+      }
+    });
+
+    state.board[ty][tx] = moving;
+    state.board[fy][fx] = null;
+
+    if(captured){
+      state.captured[moving.side].push(captured);
+    }
+
+    state.selected = null;
+    state.pending = null;
+    state.last = {fx,fy,tx,ty};
+    state.turn = OPP[moving.side];
+
+    if(captured && captured.type === "K"){
+      state.over = true;
+      setStatus(`${SIDE_NAME[moving.side]}胜：擒将`);
+    }else{
+      const checked = isInCheck(state.turn,state.board);
+      const any = hasAnyLegal(state.turn);
+
+      if(checked && !any){
+        state.over = true;
+        setStatus(`${SIDE_NAME[moving.side]}胜：将死`);
+      }else if(!checked && !any){
+        state.over = true;
+        setStatus(`${SIDE_NAME[moving.side]}胜：困毙`);
+      }else{
+        state.over = false;
+        setStatus(`${SIDE_NAME[state.turn]}走棋${checked ? "，被将军！" : ""}`);
+      }
+    }
+
+    saveGame();
+    renderCaptured();
+    draw();
+  }
+
+  function undo(){
+    const h = state.history.pop();
+    if(!h){
+      setStatus("没有可悔的棋");
+      return;
+    }
+
+    state.board = cloneBoard(h.board);
+    state.turn = h.turn;
+    state.last = h.last;
+    state.over = h.over;
+    state.captured = {
+      red:h.captured.red.map(p => ({...p})),
+      black:h.captured.black.map(p => ({...p}))
+    };
+    state.selected = null;
+    state.pending = null;
+
+    setStatus(`${SIDE_NAME[state.turn]}走棋`);
+    saveGame();
+    renderCaptured();
+    draw();
+  }
+
+  function renderCaptured(){
+    const fmt = arr => arr.map(p => TYPE_NAME[p.side][p.type]).join(" ");
+    redCapEl.innerHTML = `<b>红方吃子：</b>${fmt(state.captured.red)}`;
+    blackCapEl.innerHTML = `<b>黑方吃子：</b>${fmt(state.captured.black)}`;
+  }
+
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+
+    geom.size = rect.width;
+
+    const pad = rect.width * 0.085;
+    const cell = Math.min((rect.width - pad * 2) / 8, (rect.height - pad * 2) / 9);
+
+    geom.cell = cell;
+    geom.ox = (rect.width - cell * 8) / 2;
+    geom.oy = (rect.height - cell * 9) / 2;
+
+    draw();
+  }
+
+  function toScreen(x,y){
+    const sx = state.flipped ? 8 - x : x;
+    const sy = state.flipped ? 9 - y : y;
+
+    return {
+      x:geom.ox + sx * geom.cell,
+      y:geom.oy + sy * geom.cell
+    };
+  }
+
+  function fromScreen(px,py){
+    const sx = Math.round((px - geom.ox) / geom.cell);
+    const sy = Math.round((py - geom.oy) / geom.cell);
+
+    if(sx < 0 || sx > 8 || sy < 0 || sy > 9) return null;
+
+    const gx = geom.ox + sx * geom.cell;
+    const gy = geom.oy + sy * geom.cell;
+    const dist = Math.hypot(px - gx, py - gy);
+
+    if(dist > geom.cell * 0.46) return null;
+
+    const x = state.flipped ? 8 - sx : sx;
+    const y = state.flipped ? 9 - sy : sy;
+
+    return {x,y};
+  }
+
+  function clearCanvas(theme){
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
+
+    const g = ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0,theme.bg1);
+    g.addColorStop(1,theme.bg2);
+
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,w,h);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.12)";
+    ctx.lineWidth = 2;
+    roundRect(4,4,w-8,h-8,12);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function drawBoard(){
+    const theme = boardThemes[settings.boardTheme] || boardThemes.wood;
+    clearCanvas(theme);
+
+    const c = geom.cell;
+    const ox = geom.ox;
+    const oy = geom.oy;
+
+    ctx.save();
+    ctx.strokeStyle = theme.line;
+    ctx.fillStyle = theme.text;
+    ctx.lineWidth = Math.max(1.2,c * 0.025);
+    ctx.lineCap = "round";
+
+    // 横线
+    for(let y=0;y<10;y++){
+      ctx.beginPath();
+      ctx.moveTo(ox, oy + y*c);
+      ctx.lineTo(ox + 8*c, oy + y*c);
+      ctx.stroke();
+    }
+
+    // 竖线，上下分段，边线贯通
+    for(let x=0;x<9;x++){
+      ctx.beginPath();
+      if(x === 0 || x === 8){
+        ctx.moveTo(ox + x*c, oy);
+        ctx.lineTo(ox + x*c, oy + 9*c);
+      }else{
+        ctx.moveTo(ox + x*c, oy);
+        ctx.lineTo(ox + x*c, oy + 4*c);
+        ctx.moveTo(ox + x*c, oy + 5*c);
+        ctx.lineTo(ox + x*c, oy + 9*c);
+      }
+      ctx.stroke();
+    }
+
+    // 外框
+    ctx.lineWidth = Math.max(2,c * 0.04);
+    ctx.strokeRect(ox,oy,8*c,9*c);
+
+    // 河界
+    ctx.fillStyle = theme.river;
+    ctx.fillRect(ox + 0.04*c, oy + 4.04*c, 7.92*c, 0.92*c);
+
+    ctx.fillStyle = theme.text;
+    ctx.font = `${c*0.34}px "KaiTi","STKaiti","SimSun",serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.save();
+    ctx.translate(ox + 2.2*c, oy + 4.5*c);
+    ctx.fillText("楚 河",0,0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(ox + 5.8*c, oy + 4.5*c);
+    ctx.fillText("汉 界",0,0);
+    ctx.restore();
+
+    // 九宫斜线
+    ctx.lineWidth = Math.max(1.2,c * 0.025);
+    drawPalaceLines(0);
+    drawPalaceLines(7);
+
+    // 炮、兵卒定位小角
+    drawMark(1,2); drawMark(7,2);
+    drawMark(1,7); drawMark(7,7);
+    for(const x of [0,2,4,6,8]){
+      drawMark(x,3);
+      drawMark(x,6);
+    }
+
+    if(settings.coords){
+      ctx.font = `${c*0.18}px system-ui,sans-serif`;
+      ctx.fillStyle = theme.text;
+      ctx.globalAlpha = .75;
+
+      for(let x=0;x<9;x++){
+        const p1 = toScreen(x,0);
+        const p2 = toScreen(x,9);
+        ctx.fillText(String(x+1),p1.x,oy-c*.35);
+        ctx.fillText(String(x+1),p2.x,oy+9*c+c*.35);
+      }
+
+      for(let y=0;y<10;y++){
+        const p1 = toScreen(0,y);
+        ctx.fillText(String(y),ox-c*.38,p1.y);
+        ctx.fillText(String(y),ox+8*c+c*.38,p1.y);
+      }
+
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    function drawPalaceLines(startY){
+      line(3,startY,5,startY+2);
+      line(5,startY,3,startY+2);
+    }
+
+    function line(x1,y1,x2,y2){
+      ctx.beginPath();
+      ctx.moveTo(ox+x1*c,oy+y1*c);
+      ctx.lineTo(ox+x2*c,oy+y2*c);
+      ctx.stroke();
+    }
+
+    function drawMark(x,y){
+      const p = toScreen(x,y);
+      const s = c * 0.13;
+      const gap = c * 0.06;
+
+      ctx.save();
+      ctx.strokeStyle = theme.point;
+      ctx.lineWidth = Math.max(1,c * 0.018);
+
+      const left = x > 0;
+      const right = x < 8;
+
+      if(left){
+        ctx.beginPath();
+        ctx.moveTo(p.x-gap-s,p.y-gap);
+        ctx.lineTo(p.x-gap,p.y-gap);
+        ctx.lineTo(p.x-gap,p.y-gap-s);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p.x-gap-s,p.y+gap);
+        ctx.lineTo(p.x-gap,p.y+gap);
+        ctx.lineTo(p.x-gap,p.y+gap+s);
+        ctx.stroke();
+      }
+
+      if(right){
+        ctx.beginPath();
+        ctx.moveTo(p.x+gap+s,p.y-gap);
+        ctx.lineTo(p.x+gap,p.y-gap);
+        ctx.lineTo(p.x+gap,p.y-gap-s);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p.x+gap+s,p.y+gap);
+        ctx.lineTo(p.x+gap,p.y+gap);
+        ctx.lineTo(p.x+gap,p.y+gap+s);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawHighlights(){
+    const c = geom.cell;
+
+    if(state.last){
+      const a = toScreen(state.last.fx,state.last.fy);
+      const b = toScreen(state.last.tx,state.last.ty);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,245,160,.72)";
+      ctx.lineWidth = Math.max(2,c*.05);
+      ctx.setLineDash([c*.14,c*.08]);
+      ctx.beginPath();
+      ctx.moveTo(a.x,a.y);
+      ctx.lineTo(b.x,b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    if(state.selected){
+      const p = toScreen(state.selected.x,state.selected.y);
+      ctx.save();
+      ctx.fillStyle = "rgba(255,235,130,.28)";
+      ctx.strokeStyle = "rgba(255,245,160,.9)";
+      ctx.lineWidth = Math.max(2,c*.045);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,c*.43,0,Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      if(settings.hints){
+        const moves = legalMovesFrom(state.selected.x,state.selected.y);
+        ctx.save();
+        for(const m of moves){
+          const q = toScreen(m.x,m.y);
+          const target = state.board[m.y][m.x];
+          ctx.beginPath();
+          ctx.fillStyle = target ? "rgba(225,91,79,.52)" : "rgba(97,192,123,.52)";
+          ctx.arc(q.x,q.y,target ? c*.22 : c*.13,0,Math.PI*2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    if(state.pending){
+      const p = toScreen(state.pending.tx,state.pending.ty);
+      ctx.save();
+      ctx.strokeStyle = "rgba(120,230,150,.95)";
+      ctx.fillStyle = "rgba(120,230,150,.2)";
+      ctx.lineWidth = Math.max(2,c*.055);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,c*.47,0,Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawPieces(){
+    for(let y=0;y<10;y++){
+      for(let x=0;x<9;x++){
+        const p = state.board[y][x];
+        if(p) drawPiece(x,y,p);
+      }
+    }
+  }
+
+  function drawPiece(x,y,p){
+    const pos = toScreen(x,y);
+    const c = geom.cell;
+    const r = c * 0.38;
+
+    ctx.save();
+
+    if(settings.pieceTheme === "flat"){
+      ctx.fillStyle = p.side === "red" ? "#fff2dc" : "#f3eadc";
+      ctx.strokeStyle = p.side === "red" ? "#b91f1c" : "#222";
+      ctx.lineWidth = Math.max(2,c*.045);
+      ctx.beginPath();
+      ctx.arc(pos.x,pos.y,r,0,Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = p.side === "red" ? "#c51d1a" : "#111";
+    }else if(settings.pieceTheme === "jade"){
+      const g = ctx.createRadialGradient(pos.x-r*.3,pos.y-r*.35,r*.12,pos.x,pos.y,r);
+      g.addColorStop(0,"#fff8dd");
+      g.addColorStop(.55,p.side === "red" ? "#f5cf9f" : "#ded8c9");
+      g.addColorStop(1,p.side === "red" ? "#b56b37" : "#7b756b");
+
+      ctx.shadowColor = "rgba(0,0,0,.38)";
+      ctx.shadowBlur = c*.09;
+      ctx.shadowOffsetY = c*.05;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pos.x,pos.y,r,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = p.side === "red" ? "#9f1e18" : "#1b1b1b";
+      ctx.lineWidth = Math.max(2,c*.045);
+      ctx.stroke();
+
+      ctx.fillStyle = p.side === "red" ? "#b81212" : "#111";
+    }else{
+      const g = ctx.createRadialGradient(pos.x-r*.35,pos.y-r*.4,r*.1,pos.x,pos.y,r);
+      g.addColorStop(0,"#fff6dd");
+      g.addColorStop(.62,"#e7c58f");
+      g.addColorStop(1,"#a56730");
+
+      ctx.shadowColor = "rgba(0,0,0,.45)";
+      ctx.shadowBlur = c*.08;
+      ctx.shadowOffsetY = c*.045;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pos.x,pos.y,r,0,Math.PI*2);
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "#6b3617";
+      ctx.lineWidth = Math.max(2,c*.04);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(pos.x,pos.y,r*.78,0,Math.PI*2);
+      ctx.strokeStyle = p.side === "red" ? "#b5231e" : "#252525";
+      ctx.lineWidth = Math.max(1.2,c*.025);
+      ctx.stroke();
+
+      ctx.fillStyle = p.side === "red" ? "#bc1f1a" : "#111";
+    }
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `700 ${c*0.39}px "KaiTi","STKaiti","SimSun",serif`;
+
+    // 轻微描边提高小屏可读性
+    ctx.lineWidth = Math.max(2,c*.025);
+    ctx.strokeStyle = "rgba(255,245,220,.45)";
+    ctx.strokeText(TYPE_NAME[p.side][p.type],pos.x,pos.y + c*.015);
+    ctx.fillText(TYPE_NAME[p.side][p.type],pos.x,pos.y + c*.015);
+
+    ctx.restore();
+  }
+
+  function draw(){
+    if(!state.board) return;
+    drawBoard();
+    drawHighlights();
+    drawPieces();
+  }
+
+  function handleTap(evt){
+    evt.preventDefault();
+
+    if(state.over){
+      setStatus("棋局已结束，可重新开始或悔棋");
+      return;
+    }
+
+    const rect = canvas.getBoundingClientRect();
+    const touch = evt.changedTouches ? evt.changedTouches[0] : evt;
+    const p = fromScreen(touch.clientX - rect.left, touch.clientY - rect.top);
+
+    if(!p) return;
+
+    const board = state.board;
+    const hit = board[p.y][p.x];
+
+    // 有待确认的落点：再次点击同一位置则正式落子
+    if(state.pending){
+      const m = state.pending;
+
+      if(p.x === m.tx && p.y === m.ty){
+        makeMove(m);
+        return;
+      }
+
+      // 点其它己方棋子，改选
+      if(hit && hit.side === state.turn){
+        state.selected = {x:p.x,y:p.y};
+        state.pending = null;
+        setStatus(`已选择：${TYPE_NAME[hit.side][hit.type]}`);
+        draw();
+        return;
+      }
+
+      // 点其它合法目标，则更新待确认落点
+      if(state.selected && legalMove(board,state.selected.x,state.selected.y,p.x,p.y,state.turn)){
+        state.pending = {
+          fx:state.selected.x,
+          fy:state.selected.y,
+          tx:p.x,
+          ty:p.y
+        };
+        setStatus("再次点击同一位置确认落子");
+        draw();
+        return;
+      }
+
+      state.pending = null;
+      setStatus(`${SIDE_NAME[state.turn]}走棋`);
+      draw();
+      return;
+    }
+
+    // 未选择棋子
+    if(!state.selected){
+      if(hit && hit.side === state.turn){
+        state.selected = {x:p.x,y:p.y};
+        setStatus(`已选择：${TYPE_NAME[hit.side][hit.type]}`);
+        draw();
+      }
+      return;
+    }
+
+    const sel = state.selected;
+
+    // 点自己其它棋子，改选
+    if(hit && hit.side === state.turn){
+      state.selected = {x:p.x,y:p.y};
+      setStatus(`已选择：${TYPE_NAME[hit.side][hit.type]}`);
+      draw();
+      return;
+    }
+
+    // 点同一个棋子，取消选择
+    if(sel.x === p.x && sel.y === p.y){
+      state.selected = null;
+      state.pending = null;
+      setStatus(`${SIDE_NAME[state.turn]}走棋`);
+      draw();
+      return;
+    }
+
+    // 尝试落子
+    if(legalMove(board,sel.x,sel.y,p.x,p.y,state.turn)){
+      const m = {fx:sel.x,fy:sel.y,tx:p.x,ty:p.y};
+
+      if(settings.confirm){
+        state.pending = m;
+        setStatus("再次点击同一位置确认落子");
+        draw();
+      }else{
+        makeMove(m);
+      }
+    }else{
+      setStatus("此步不合法");
+    }
+  }
+
+  function bindUI(){
+    document.getElementById("undoBtn").addEventListener("click", undo);
+
+    document.getElementById("flipBtn").addEventListener("click", () => {
+      state.flipped = !state.flipped;
+      saveGame();
+      draw();
+    });
+
+    document.getElementById("newBtn").addEventListener("click", () => {
+      if(confirm("确定重新开始？当前棋局会被清空。")){
+        resetGame();
+      }
+    });
+
+    document.getElementById("settingBtn").addEventListener("click", () => {
+      syncSettingForm();
+      settingDlg.showModal();
+    });
+
+    document.getElementById("closeSetting").addEventListener("click", () => {
+      settingDlg.close();
+    });
+
+    canvas.addEventListener("click", handleTap, {passive:false});
+    canvas.addEventListener("touchend", handleTap, {passive:false});
+
+    window.addEventListener("resize", resizeCanvas);
+
+    const ids = ["confirmMove","showHints","showCoords","boardTheme","pieceTheme"];
+    for(const id of ids){
+      document.getElementById(id).addEventListener("change", readSettingForm);
+    }
+  }
+
+  function syncSettingForm(){
+    document.getElementById("confirmMove").checked = settings.confirm;
+    document.getElementById("showHints").checked = settings.hints;
+    document.getElementById("showCoords").checked = settings.coords;
+    document.getElementById("boardTheme").value = settings.boardTheme;
+    document.getElementById("pieceTheme").value = settings.pieceTheme;
+  }
+
+  function readSettingForm(){
+    settings.confirm = document.getElementById("confirmMove").checked;
+    settings.hints = document.getElementById("showHints").checked;
+    settings.coords = document.getElementById("showCoords").checked;
+    settings.boardTheme = document.getElementById("boardTheme").value;
+    settings.pieceTheme = document.getElementById("pieceTheme").value;
+
+    saveSettings();
+    draw();
+  }
+
+  function init(){
+    loadSettings();
+
+    if(!loadGame()){
+      resetGame();
+    }else{
+      renderCaptured();
+    }
+
+    bindUI();
+    syncSettingForm();
+
+    requestAnimationFrame(resizeCanvas);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -40,7 +40,7 @@ HandyBox 是一个放在手机里的轻量工具箱，支持离线使用，适�
 ```text
 HandyBox/
 ├── index.html              # 首页
-├── guandan.html            # Guan Dan 工具
+├── guandan.html            # Guan Dan 工具gomoku
 ├── recipe.html             # Recipe 工具
 ├── display.html            # Display 工具
 ├── cardBox.html            # Card Box 工具
@@ -50,6 +50,7 @@ HandyBox/
 ├── bmiCalc.html            # BMI 工具
 ├── pomodoro.html           # Pomodoro 工具
 ├── russianRoulette.html    # 俄罗斯转盘
+├── ......                  # 等工具
 ├── manifest.webmanifest    # PWA 配置
 ├── sw.js                   # Service Worker
 ├── icons/                  # 应用图标

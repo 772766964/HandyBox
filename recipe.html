@@ -4,9 +4,54 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>⭐⭐⭐⭐⭐</title>
+    <title>我的厨房</title>
     <meta name="theme-color" content="#f97316" />
     <style>
+        .toast-root {
+            position: fixed;
+            left: 50%;
+            bottom: calc(var(--navH) + 26px + env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: grid;
+            gap: 8px;
+            width: min(92vw, 420px);
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(31, 41, 55, .94);
+            color: #fff;
+            border-radius: 999px;
+            padding: 11px 16px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .25);
+            text-align: center;
+            line-height: 1.45;
+            animation: toastIn .18s ease;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .file-picker {
+            position: fixed;
+            left: -9999px;
+            top: -9999px;
+            opacity: .01;
+            width: 1px;
+            height: 1px;
+            pointer-events: none;
+        }
+
         .fold {
             margin-top: 10px;
             padding: 0;
@@ -143,24 +188,6 @@
             .inv-actions {
                 justify-content: flex-start;
             }
-        }
-
-        .home-link {
-            position: fixed;
-            right: 14px;
-            top: calc(14px + env(safe-area-inset-top));
-            z-index: 50;
-            background: var(--card);
-            color: var(--primary);
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            padding: .45rem .75rem;
-            box-shadow: var(--shadow);
-
-            /* 允许拖动时体验更好 */
-            touch-action: none;
-            user-select: none;
-            -webkit-user-drag: none;
         }
 
         :root {
@@ -913,11 +940,11 @@
 </head>
 
 <body>
-    <a class="home-link" href="./index.html">首页</a>
     <main class="app" id="app"></main>
 
     <nav class="bottom-nav" id="bottomNav"></nav>
     <div id="cartFloat"></div>
+    <div id="toastRoot" class="toast-root"></div>
 
     <dialog id="editDialog">
         <div class="modal-head">
@@ -1017,7 +1044,9 @@
         <div class="modal-foot" id="textDialogFoot"></div>
     </dialog>
 
-    <input hidden id="importFile" type="file" accept="application/json,.json" />
+    <input id="importFile" class="file-picker" type="file" accept="application/json,.json" />
+    <input id="profileAvatarPicker" class="file-picker" type="file" accept="image/*" />
+    <input id="profileBgPicker" class="file-picker" type="file" accept="image/*" />
 
     <script>
         const STORE_KEY = "simple_kitchen_app_v1";
@@ -1038,6 +1067,7 @@
             cart: [],
             orders: [],
             inventory: [],
+            logs: [],
             profile: {
                 name: "我的厨房",
                 sign: "今天也要好好吃饭",
@@ -1065,6 +1095,28 @@
                 '"': "&quot;",
                 "'": "&#39;"
             }[s]));
+        }
+
+        function clearOrderRecords() {
+            const count = data.orders.length;
+
+            data.orders = [];
+            save();
+
+            logAction("清除订单记录", `已清除 ${count} 条订单`);
+            toast("订单记录已清除");
+
+            render();
+        }
+
+        function clearLogs() {
+            const count = data.logs?.length || 0;
+
+            data.logs = [];
+            save();
+
+            toast(`已清除 ${count} 条日志`);
+            render();
         }
 
         function lines(str = "") {
@@ -1097,6 +1149,7 @@
                 data.cart ||= [];
                 data.orders ||= [];
                 data.inventory ||= [];
+                data.logs ||= [];
             } catch { }
 
             if (!data.recipes.length) {
@@ -1198,6 +1251,402 @@
                         水开，勾芡，大火收汁
 浓稠后关火加入耗油。`,
                     notes: "适合牛排、鸡腿、土豆泥。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "熬葱油",
+                    category: "酱料",
+                    time: 25,
+                    difficulty: "简单",
+                    servings: 6,
+                    tags: ["万能酱", "拌面", "邪修", "备餐"],
+                    aliases: ["葱油", "葱油拌面酱"],
+                    favorite: false,
+                    ingredients:
+                        `200 ml 食用油
+1 把 小葱
+1/2 个 洋葱
+3 瓣 蒜
+2 片 姜
+2 勺 生抽
+1 勺 老抽
+1 勺 蚝油
+1 小勺 糖`,
+                    steps:
+                        `小葱洗净擦干，切成长段，葱白和葱绿分开。
+洋葱切丝，蒜拍碎，姜切片。
+锅里倒油，冷油下洋葱、姜、蒜和葱白。
+中小火慢炸 10-15分钟，炸到香味明显、食材微微焦黄。
+下葱绿继续小火炸 5-8分钟。
+葱变深色但没糊时关火，把料渣捞出。
+趁油还热，加入生抽、老抽、蚝油和糖，小火重新煮 1分钟。
+放凉后装瓶冷藏。`,
+                    notes: "传统长时间慢熬，用洋葱和蒜快速补香。适合拌面、拌饭、煎蛋。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "炒糖色",
+                    category: "基础技法",
+                    time: 8,
+                    difficulty: "普通",
+                    servings: 4,
+                    tags: ["红烧", "上色", "邪修"],
+                    aliases: ["糖色", "红烧糖色"],
+                    favorite: false,
+                    ingredients:
+                        `30 克 冰糖
+15 ml 油
+50 ml 开水`,
+                    steps:
+                        `锅里倒油，放入冰糖。
+全程小火加热，用铲子不断推动冰糖。
+冰糖融化后会先起大泡，再变成密集小泡。
+颜色变成枣红色时，立刻倒入开水。
+快速搅匀，煮 30秒 后关火。
+用于红烧肉、鸡翅、牛腩等菜品上色。`,
+                    notes: "一定加开水，不要加冷水，防止剧烈飞溅。邪修点：油炒糖色更稳定，适合新手少量制作。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "番茄肉酱意面",
+                    category: "主食",
+                    time: 35,
+                    difficulty: "普通",
+                    servings: 2,
+                    tags: ["意面", "番茄", "肉酱", "一人食"],
+                    aliases: ["肉酱意面", "番茄意大利面"],
+                    favorite: false,
+                    ingredients:
+                        `200 克 意面
+200 克 牛肉末或猪肉末
+2 个 番茄
+1/2 个 洋葱
+3 瓣 蒜
+2 勺 番茄膏
+2 勺 番茄酱
+1 勺 生抽
+1 小勺 黑胡椒
+3 克 盐
+10 ml 橄榄油或食用油
+适量 芝士粉`,
+                    steps:
+                        `洋葱切丁，蒜切末，番茄去皮切碎。
+锅里烧水，加盐，放入意面煮到包装时间少 1分钟。
+热锅倒油，下洋葱和蒜末炒香。
+放入肉末，炒到变色并微微出油。
+加入番茄碎，炒 3分钟 出汁。
+加入番茄膏、番茄酱、生抽、盐和黑胡椒。
+小火熬 10-15分钟，肉酱变浓稠。
+放入煮好的意面，加入半勺煮面水。
+翻拌 1分钟，让酱汁裹住面条。
+出锅后撒芝士粉。`,
+                    notes: "番茄膏是灵魂，没有的话可多加番茄酱，但味道会偏甜。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "蛋炒饭",
+                    category: "主食",
+                    time: 12,
+                    difficulty: "简单",
+                    servings: 1,
+                    tags: ["快手", "剩饭", "家常"],
+                    aliases: ["鸡蛋炒饭", "黄金炒饭"],
+                    favorite: false,
+                    ingredients:
+                        `1 碗 隔夜米饭
+2 个 鸡蛋
+1 根 葱
+10 ml 油
+2 克 盐
+1 勺 生抽
+少量 白胡椒`,
+                    steps:
+                        `米饭提前打散，鸡蛋打散备用。
+锅烧热倒油，倒入鸡蛋液。
+鸡蛋半凝固时快速炒散。
+倒入米饭，大火翻炒 2-3分钟。
+加入盐、生抽和白胡椒调味。
+炒到米饭粒粒分明后撒葱花。
+再翻炒 10秒 出锅。`,
+                    notes: "隔夜饭最好。新鲜饭可以摊开放凉，或冷藏 30分钟 再炒。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "蒸饺",
+                    category: "主食",
+                    time: 25,
+                    difficulty: "简单",
+                    servings: 2,
+                    tags: ["速冻", "早餐", "主食"],
+                    aliases: ["蒸水饺", "蒸冻饺子"],
+                    favorite: false,
+                    ingredients:
+                        `20 个 饺子
+适量 水
+少量 油`,
+                    steps:
+                        `蒸锅加水烧开。
+蒸屉刷一层薄油，或垫蒸笼纸。
+饺子摆入蒸屉，彼此留一点空隙。
+水开后上锅，大火蒸 12-15分钟。
+如果是现包饺子，蒸 10-12分钟。
+关火后焖 1分钟 再开盖。
+搭配醋、辣椒油或蒜泥食用。`,
+                    notes: "速冻饺子不用解冻，直接蒸。肉馅饺子时间比素馅略长。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "煎饺",
+                    category: "主食",
+                    time: 18,
+                    difficulty: "普通",
+                    servings: 2,
+                    tags: ["速冻", "锅贴", "焦香"],
+                    aliases: ["锅贴", "煎冻饺子"],
+                    favorite: false,
+                    ingredients:
+                        `20 个 饺子
+10 ml 油
+120 ml 水
+1 小勺 面粉
+少量 黑芝麻
+1 根 葱`,
+                    steps:
+                        `平底锅倒油，放入饺子，不用解冻。
+中火煎 2分钟，煎到底部微黄。
+水和面粉混合成面粉水。
+倒入锅中，水量到饺子 1/3 高度。
+盖盖中火焖 8-10分钟。
+水快干时开盖，转小火继续煎。
+底部形成脆壳后撒黑芝麻和葱花。
+关火出锅。`,
+                    notes: "想要冰花脆底，面粉水比例约为 1小勺面粉 + 半碗水。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "香菜牛肉",
+                    category: "肉类",
+                    time: 20,
+                    difficulty: "普通",
+                    servings: 2,
+                    tags: ["下饭", "香菜", "快手", "牛肉"],
+                    aliases: ["香菜炒牛肉", "凉拌香菜牛肉"],
+                    favorite: false,
+                    ingredients:
+                        `250 克 牛肉
+1 把 香菜
+3 瓣 蒜
+2 个 小米辣
+1 勺 生抽
+1 勺 蚝油
+1 小勺 老抽
+1 小勺 淀粉
+1 小勺 料酒
+少量 黑胡椒
+15 ml 油`,
+                    steps:
+                        `牛肉逆纹切薄片。
+加入生抽、料酒、黑胡椒、淀粉和少量油，抓匀腌 10分钟。
+香菜切段，蒜切末，小米辣切圈。
+锅烧热倒油，下牛肉快速滑炒。
+牛肉变色后立刻盛出。
+锅里留底油，下蒜末和小米辣炒香。
+倒回牛肉，加蚝油和老抽调味。
+关火后放入香菜，利用余温翻匀。
+出锅装盘。`,
+                    notes: "牛肉不要炒太久，变色就先盛出。香菜最后放，香味最明显。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "土豆泥肥牛饭",
+                    category: "主食",
+                    time: 30,
+                    difficulty: "普通",
+                    servings: 2,
+                    tags: ["盖饭", "肥牛", "土豆泥", "下饭"],
+                    aliases: ["肥牛土豆泥盖饭"],
+                    favorite: false,
+                    ingredients:
+                        `2 碗 米饭
+200 克 肥牛卷
+2 个 土豆
+1/2 个 洋葱
+50 ml 牛奶
+10 克 黄油
+2 勺 生抽
+1 勺 蚝油
+1 小勺 糖
+半碗 水
+少量 黑胡椒`,
+                    steps:
+                        `土豆去皮切块，蒸 15分钟 至软。
+土豆压成泥，加入牛奶、黄油、盐和黑胡椒拌匀。
+肥牛用开水快速烫到变色，捞出备用。
+洋葱切丝。
+锅里倒油，下洋葱炒软。
+加入生抽、蚝油、糖和半碗水，煮开。
+放入肥牛卷，小火煮 1-2分钟。
+碗里盛米饭，铺上土豆泥。
+浇上肥牛和酱汁即可。`,
+                    notes: "肥牛先焯水可以去腥，也能减少浮沫。土豆泥可以做得稍微稀一点，更适合拌饭。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "番茄牛腩汤",
+                    category: "汤",
+                    time: 120,
+                    difficulty: "普通",
+                    servings: 4,
+                    tags: ["炖菜", "牛腩", "番茄", "暖胃"],
+                    aliases: ["番茄炖牛腩", "西红柿牛腩汤"],
+                    favorite: false,
+                    ingredients:
+                        `500 克 牛腩
+3 个 番茄
+1 个 土豆
+1/2 个 洋葱
+3 片 姜
+2 勺 料酒
+2 勺 生抽
+1 勺 番茄膏
+5 克 盐
+适量 水`,
+                    steps:
+                        `牛腩切块，冷水下锅。
+加入姜片和料酒，煮开后撇去浮沫。
+牛腩捞出，用温水冲净。
+番茄去皮切块，洋葱切块，土豆切块。
+锅里倒油，下洋葱炒香。
+加入番茄块，炒到出汁。
+加入番茄膏和生抽，炒匀。
+放入牛腩，加入足量热水。
+大火煮开后转小火炖 90分钟。
+加入土豆，继续炖 20分钟。
+最后加盐调味，煮到汤汁浓郁。`,
+                    notes: "想更浓郁可以多炒一会番茄。用高压锅可把牛腩压 30-35分钟。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "蘑菇汤",
+                    category: "汤",
+                    time: 25,
+                    difficulty: "简单",
+                    servings: 2,
+                    tags: ["奶香", "西式", "快手"],
+                    aliases: ["奶油蘑菇汤", "蘑菇浓汤"],
+                    favorite: false,
+                    ingredients:
+                        `200 克 口蘑
+1/4 个 洋葱
+10 克 黄油
+1 勺 面粉
+250 ml 牛奶
+200 ml 水或高汤
+2 克 盐
+少量 黑胡椒`,
+                    steps:
+                        `口蘑切片，洋葱切丁。
+锅里放黄油，小火融化。
+下洋葱炒香，加入口蘑炒软。
+加入面粉，小火翻炒 1分钟。
+分次倒入牛奶，边倒边搅，避免结块。
+加入水或高汤，煮开后转小火煮 8分钟。
+加入盐和黑胡椒调味。
+喜欢细腻口感可用料理机打碎。`,
+                    notes: "没有奶油也能做，牛奶加黄油就有基础奶香。面粉是增稠关键。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "可乐鸡翅",
+                    category: "肉类",
+                    time: 35,
+                    difficulty: "简单",
+                    servings: 2,
+                    tags: ["鸡翅", "甜口", "下饭", "家常"],
+                    aliases: ["可乐翅中", "可乐烧鸡翅"],
+                    favorite: false,
+                    ingredients:
+                        `10 个 鸡翅中
+330 ml 可乐
+3 片 姜
+1 勺 料酒
+2 勺 生抽
+1 小勺 老抽
+少量 盐
+10 ml 油`,
+                    steps:
+                        `鸡翅两面划两刀，方便入味。
+冷水下锅，加入姜片和料酒。
+煮开后撇浮沫，捞出鸡翅擦干。
+锅里倒油，放入鸡翅煎到两面金黄。
+加入生抽和老抽翻炒上色。
+倒入可乐，液体基本没过鸡翅。
+大火煮开后转中小火炖 15分钟。
+开盖转大火收汁。
+汤汁浓稠后尝味，必要时加少量盐。
+裹匀酱汁出锅。`,
+                    notes: "收汁时要勤翻动，糖分高容易糊。老抽少放，主要用于上色。",
+                    images: [],
+                    logs: [],
+                    updatedAt: Date.now()
+                },
+                {
+                    id: uid(),
+                    name: "土豆泥",
+                    category: "小食",
+                    time: 25,
+                    difficulty: "简单",
+                    servings: 2,
+                    tags: ["土豆", "奶香", "配菜", "减脂"],
+                    aliases: ["奶香土豆泥", "黄油土豆泥"],
+                    favorite: false,
+                    ingredients:
+                        `2 个 土豆
+50 ml 牛奶
+10 克 黄油
+2 克 盐
+少量 黑胡椒`,
+                    steps:
+                        `土豆去皮切块。
+上锅蒸 15分钟，筷子能轻松戳透即可。
+趁热加入黄油，压成泥。
+分次加入牛奶，搅拌到喜欢的顺滑程度。
+加入盐和黑胡椒调味。
+可以直接吃，也可以搭配牛排、肥牛或肉酱。`,
+                    notes: "牛奶不要一次倒完，避免太稀。想更细腻可以过筛。",
                     images: [],
                     logs: [],
                     updatedAt: Date.now()
@@ -1303,7 +1752,7 @@
 
                     <div class="book-row">
                         <button class="pill active">${esc(state.currentBook)}</button>
-                        <button class="pill" onclick="alert('当前版本先保留一个菜谱本，后续可以扩展多个菜谱本')">＋ 菜谱本</button>
+                        <button class="pill" onclick="toast('当前版本先保留一个菜谱本')">＋ 菜谱本</button>
                     </div>
 
                     <div class="tool-row">
@@ -1549,7 +1998,8 @@
             if (st.remain <= 0) {
                 clearInterval(st.interval);
                 delete timerStates[key];
-                alert("计时结束！");
+                toast("计时结束！");
+                logAction("计时结束", "一个步骤计时已完成");
                 render();
             }
         }
@@ -1730,11 +2180,14 @@
         function deleteRecipe(id) {
             const r = data.recipes.find(x => x.id === id);
             if (!r) return;
-            if (!confirm(`确定删除「${r.name}」吗？`)) return;
 
             data.recipes = data.recipes.filter(x => x.id !== id);
             data.cart = data.cart.filter(x => x.id !== id);
+
             save();
+            logAction("删除菜谱", r.name);
+            toast(`已删除：${r.name}`);
+
             openManageRecipes();
             render();
         }
@@ -1748,15 +2201,24 @@
             else data.cart.push({id, qty: 1});
 
             save();
+            logAction("加入购物车", r.name);
             renderCartFloat();
+            toast(`已加入：${r.name}`);
         }
 
         function randomAddToCart() {
-            if (!data.recipes.length) return alert("还没有菜品");
+            if (!data.recipes.length) {
+                toast("还没有菜品");
+                return;
+            }
+
             const pool = filteredRecipes().length ? filteredRecipes() : data.recipes;
             const r = pool[Math.floor(Math.random() * pool.length)];
+
             addToCart(r.id);
-            alert(`随机点菜：${r.name}，已加入购物车`);
+            logAction("随机点菜", `已加入：${r.name}`);
+            toast(`随机点菜：${r.name}`);
+
             if (cartDialog.open) openCart();
         }
 
@@ -1815,8 +2277,14 @@
         }
 
         function clearCart() {
+            const count = cartCount();
+
             data.cart = [];
             save();
+
+            logAction("清空购物车", `清空 ${count} 个菜`);
+            toast("购物车已清空");
+
             closeDialog(cartDialog);
             render();
         }
@@ -1835,7 +2303,11 @@
 
         function createOrder() {
             const items = cartItems();
-            if (!items.length) return alert("购物车为空");
+
+            if (!items.length) {
+                toast("购物车为空");
+                return;
+            }
 
             const order = {
                 id: uid(),
@@ -1853,10 +2325,13 @@
             data.cart = [];
             save();
 
+            logAction("生成订单", order.items.map(i => `${i.name}×${i.qty}`).join("、"));
+
             closeDialog(cartDialog);
             state.page = "orders";
             render();
-            alert("已生成订单");
+
+            toast("已生成订单");
         }
 
         function renderOrders() {
@@ -1925,107 +2400,16 @@
             `;
         }
 
-        
-        (function () {
-            const btn = document.querySelector('.home-link');
-            if (!btn) return;
-
-            let startX = 0;
-            let startY = 0;
-            let btnX = 0;
-            let btnY = 0;
-            let moved = false;
-            let dragging = false;
-
-            const saved = localStorage.getItem('homeLinkPos');
-            if (saved) {
-                const pos = JSON.parse(saved);
-                btn.style.left = pos.x + 'px';
-                btn.style.top = pos.y + 'px';
-                btn.style.right = 'auto';
-            }
-
-            btn.addEventListener('pointerdown', function (e) {
-                dragging = true;
-                moved = false;
-
-                const rect = btn.getBoundingClientRect();
-
-                startX = e.clientX;
-                startY = e.clientY;
-                btnX = rect.left;
-                btnY = rect.top;
-
-                btn.setPointerCapture(e.pointerId);
-            });
-
-            btn.addEventListener('pointermove', function (e) {
-                if (!dragging) return;
-
-                const dx = e.clientX - startX;
-                const dy = e.clientY - startY;
-
-                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-                    moved = true;
-                }
-
-                let x = btnX + dx;
-                let y = btnY + dy;
-
-                const maxX = window.innerWidth - btn.offsetWidth;
-                const maxY = window.innerHeight - btn.offsetHeight;
-
-                // 防止拖出屏幕
-                x = Math.max(0, Math.min(x, maxX));
-                y = Math.max(0, Math.min(y, maxY));
-
-                btn.style.left = x + 'px';
-                btn.style.top = y + 'px';
-                btn.style.right = 'auto';
-            });
-
-            btn.addEventListener('pointerup', function () {
-                if (!dragging) return;
-                dragging = false;
-
-                const rect = btn.getBoundingClientRect();
-
-                localStorage.setItem('homeLinkPos', JSON.stringify({
-                    x: rect.left,
-                    y: rect.top
-                }));
-            });
-
-            btn.addEventListener('click', function (e) {
-                if (moved) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    moved = false;
-                }
-            });
-
-            window.addEventListener('resize', function () {
-                const rect = btn.getBoundingClientRect();
-
-                let x = Math.min(rect.left, window.innerWidth - btn.offsetWidth);
-                let y = Math.min(rect.top, window.innerHeight - btn.offsetHeight);
-
-                x = Math.max(0, x);
-                y = Math.max(0, y);
-
-                btn.style.left = x + 'px';
-                btn.style.top = y + 'px';
-                btn.style.right = 'auto';
-
-                localStorage.setItem('homeLinkPos', JSON.stringify({x, y}));
-            });
-        })();
-
         function setOrderStatus(id, status) {
             const o = data.orders.find(x => x.id === id);
             if (!o) return;
+
             o.status = status;
             save();
+
+            logAction("修改订单状态", status);
+            toast(`订单状态：${status}`);
+
             render();
         }
 
@@ -2036,9 +2420,10 @@
         async function copyText(text) {
             try {
                 await navigator.clipboard.writeText(text);
-                alert("已复制");
+                toast("已复制");
+                logAction("复制清单", "订单采购清单");
             } catch {
-                alert(text);
+                toast("复制失败，请手动长按复制");
             }
         }
 
@@ -2055,13 +2440,23 @@
             }
 
             save();
+
+            logAction("再次加入购物车", o.items.map(i => i.name).join("、"));
+            toast("已重新加入购物车");
+
             setPage("kitchen");
         }
 
         function deleteOrder(id) {
-            if (!confirm("确定删除这个订单吗？")) return;
+            const o = data.orders.find(x => x.id === id);
+            if (!o) return;
+
             data.orders = data.orders.filter(x => x.id !== id);
             save();
+
+            logAction("删除订单", o.items.map(i => i.name).join("、"));
+            toast("订单已删除");
+
             setPage("orders");
         }
 
@@ -2195,7 +2590,10 @@
                 note: $("invNote").value.trim()
             };
 
-            if (!item.name) return alert("请输入食材名");
+            if (!item.name) {
+                toast("请输入食材名");
+                return;
+            }
 
             const index = data.inventory.findIndex(x => x.id === id);
             if (index >= 0) data.inventory[index] = item;
@@ -2207,9 +2605,14 @@
         }
 
         function deleteInventory(id) {
-            if (!confirm("确定删除这个库存吗？")) return;
+            const item = data.inventory.find(x => x.id === id);
+
             data.inventory = data.inventory.filter(x => x.id !== id);
             save();
+
+            if (item) logAction("删除库存", item.name);
+            toast("库存已删除");
+
             render();
         }
 
@@ -2270,14 +2673,11 @@
                             <span class="label">签名</span>
                             <input id="profileSign" value="${esc(data.profile.sign || "")}">
                         </label>
-                        <label>
-                            <span class="label">头像</span>
-                            <input id="profileAvatar" type="file" accept="image/*">
-                        </label>
-                        <label>
-                            <span class="label">首页背景图</span>
-                            <input id="profileBg" type="file" accept="image/*">
-                        </label>
+                        <div class="row">
+                            <button class="secondary" onclick="pickProfileImage('avatar')">更换头像</button>
+                            <button class="secondary" onclick="pickProfileImage('bg')">更换首页背景图</button>
+                        </div>
+
                         <div class="row">
                             <button class="ok" onclick="saveProfile()">保存资料</button>
                             <button class="secondary" onclick="clearBg()">恢复默认背景</button>
@@ -2293,6 +2693,32 @@
                                     <div class="muted">${esc(r.category || "未分类")} · ${r.time || "?"} 分钟</div>
                                 </div>
                             `).join("") : `<div class="muted">暂无收藏。</div>`}
+                        </div>
+                    </div>
+
+                    <div class="card section">
+                        <h3>记录与日志</h3>
+
+                        <div class="muted">
+                            订单记录：${data.orders.length} 条 · 操作日志：${(data.logs || []).length} 条
+                        </div>
+
+                        <div class="row" style="margin-top:10px">
+                            <button class="secondary" onclick="setPage('orders')">查看订单</button>
+                            <button class="danger" onclick="clearOrderRecords()">清除订单记录</button>
+                            <button class="danger" onclick="clearLogs()">清除日志</button>
+                        </div>
+
+                        <h3 style="margin-top:16px">最近日志</h3>
+
+                        <div class="list">
+                            ${(data.logs || []).slice(0, 8).length ? (data.logs || []).slice(0, 8).map(l => `
+                                <div class="item">
+                                    <div class="item-title">${esc(l.name)}</div>
+                                    <div class="muted">${esc(l.time)}</div>
+                                    ${l.detail ? `<div class="muted">${esc(l.detail)}</div>` : ""}
+                                </div>
+                            `).join("") : `<div class="muted">暂无日志。</div>`}
                         </div>
                     </div>
 
@@ -2325,24 +2751,6 @@
                     </div>
                 </section>
             `;
-
-            $("profileAvatar").addEventListener("change", async e => {
-                const f = e.target.files?.[0];
-                if (f) {
-                    data.profile.avatar = await compressImage(f, 512, .82);
-                    save();
-                    render();
-                }
-            });
-
-            $("profileBg").addEventListener("change", async e => {
-                const f = e.target.files?.[0];
-                if (f) {
-                    data.profile.bg = await compressImage(f, 1600, .78);
-                    save();
-                    render();
-                }
-            });
         }
 
         function saveProfile() {
@@ -2351,6 +2759,42 @@
             save();
             render();
         }
+
+        function pickProfileImage(type) {
+            if (type === "avatar") {
+                $("profileAvatarPicker").click();
+            } else {
+                $("profileBgPicker").click();
+            }
+        }
+
+        $("profileAvatarPicker").addEventListener("change", async e => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+
+            data.profile.avatar = await compressImage(f, 512, .82);
+            save();
+
+            logAction("更换头像", f.name);
+            toast("头像已更新");
+
+            e.target.value = "";
+            render();
+        });
+
+        $("profileBgPicker").addEventListener("change", async e => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+
+            data.profile.bg = await compressImage(f, 1600, .78);
+            save();
+
+            logAction("更换首页背景图", f.name);
+            toast("背景图已更新");
+
+            e.target.value = "";
+            render();
+        });
 
         function clearBg() {
             data.profile.bg = "";
@@ -2382,20 +2826,23 @@
 
             try {
                 const incoming = JSON.parse(await file.text());
+
                 if (!incoming.recipes || !Array.isArray(incoming.recipes)) {
-                    alert("备份文件格式不正确");
+                    toast("备份文件格式不正确");
                     return;
                 }
 
-                if (!confirm("导入会覆盖当前数据，确定继续吗？")) return;
-
                 data = Object.assign(data, incoming);
+                data.logs ||= [];
+
                 save();
                 applySettings();
                 render();
-                alert("导入完成");
+
+                logAction("导入数据", file.name);
+                toast("导入完成");
             } catch {
-                alert("导入失败，JSON 格式不正确");
+                toast("导入失败，JSON 格式不正确");
             } finally {
                 e.target.value = "";
             }
@@ -2407,6 +2854,38 @@
 
         function escAttr(str = "") {
             return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+        }
+
+        function toast(msg) {
+            const root = $("toastRoot");
+            if (!root) return;
+
+            const el = document.createElement("div");
+            el.className = "toast";
+            el.textContent = msg;
+
+            root.appendChild(el);
+
+            setTimeout(() => {
+                el.style.opacity = "0";
+                el.style.transform = "translateY(8px)";
+                el.style.transition = ".2s ease";
+                setTimeout(() => el.remove(), 220);
+            }, 3000);
+        }
+
+        function logAction(name, detail = "") {
+            data.logs ||= [];
+
+            data.logs.unshift({
+                id: uid(),
+                name,
+                detail,
+                time: new Date().toLocaleString()
+            });
+
+            data.logs = data.logs.slice(0, 200);
+            save();
         }
 
         load();
