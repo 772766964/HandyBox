@@ -205,7 +205,7 @@
         .toolbar {
             flex: 0 0 auto;
             display: grid;
-            grid-template-columns: repeat(6, 1fr);
+            grid-template-columns: repeat(8, 1fr);
             gap: 5px;
         }
 
@@ -412,6 +412,68 @@
                 font-size: 10px;
             }
         }
+
+        html[data-sandbox="on"] {
+            --select: #1e88e5;
+            --win: #7e57c2;
+        }
+
+        html[data-sandbox="on"] .board-frame {
+            background:
+                linear-gradient(135deg, rgba(30, 136, 229, .24), rgba(126, 87, 194, .2)),
+                rgba(120, 68, 18, .12);
+            box-shadow:
+                0 0 0 2px rgba(30, 136, 229, .22),
+                var(--shadow);
+        }
+
+        html[data-sandbox="on"] canvas {
+            filter: saturate(.82) contrast(.96) hue-rotate(8deg);
+        }
+
+        .records-content {
+            display: grid;
+            gap: 12px;
+            color: var(--text);
+        }
+
+        .records-block {
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            background: var(--btn);
+            padding: 10px;
+        }
+
+        .records-block h3 {
+            margin: 0 0 8px;
+            font-size: 15px;
+        }
+
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .records-table th,
+        .records-table td {
+            padding: 6px 4px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .records-muted {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        @media (max-width:390px) {
+            .toolbar {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
     </style>
 </head>
 
@@ -419,7 +481,7 @@
     <main class="app">
         <section class="topbar">
             <div class="title">
-                <h1>五子棋</h1>
+                <h1><a href="./index.html">五子棋</a></h1>
                 <p id="subTitle">离线单机</p>
             </div>
 
@@ -450,7 +512,9 @@
         <section class="toolbar">
             <button id="undoBtn">悔棋</button>
             <button id="confirmBtn" class="primary" disabled>确认</button>
+            <button id="sandboxBtn">沙盒</button>
             <button id="reviewBtn">复盘</button>
+            <button id="recordsBtn">榜单</button>
             <button id="settingsBtn">设置</button>
             <button id="themeBtn">夜间</button>
             <button id="newBtn" class="danger">新局</button>
@@ -526,6 +590,36 @@
                     开启音效
                 </label>
 
+                <label class="check">
+                    <input id="autoSaveRecord" type="checkbox">
+                    自动保存棋谱
+                </label>
+
+                <label class="check">
+                    <input id="promptSaveRecord" type="checkbox">
+                    关闭自动保存时，新局前提示保存棋谱
+                </label>
+
+                <div class="field">
+                    <label>角色玩法</label>
+                    <select id="roleMode">
+                        <option value="default">默认：黑子 / 白子</option>
+                        <option value="names">双方名字</option>
+                    </select>
+                </div>
+
+                <div class="two">
+                    <div class="field">
+                        <label>黑方名字</label>
+                        <input id="blackName" type="text" maxlength="12" placeholder="黑方">
+                    </div>
+
+                    <div class="field">
+                        <label>白方名字</label>
+                        <input id="whiteName" type="text" maxlength="12" placeholder="白方">
+                    </div>
+                </div>
+
                 <small style="color:var(--muted);line-height:1.4">
                     修改棋盘大小或胜利连子数会重新开始一局；开启禁手规则建议使用 15×15、五连胜。
                 </small>
@@ -534,6 +628,22 @@
             <div class="actions">
                 <button id="resetSettingsBtn">恢复默认</button>
                 <button id="applySettingsBtn" class="primary">应用设置</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="recordsModal" class="modal" aria-hidden="true">
+        <div class="sheet">
+            <div class="sheet-head">
+                <h2>排行榜与个人信息</h2>
+                <button id="closeRecordsBtn">关闭</button>
+            </div>
+
+            <div id="recordsContent" class="records-content"></div>
+
+            <div class="actions">
+                <button id="clearRecordsBtn" class="danger">清空棋谱统计</button>
+                <button id="exportRecordsBtn" class="primary">导出棋谱</button>
             </div>
         </div>
     </div>
@@ -547,6 +657,22 @@
             const CONFIG_KEY = "gomoku_enhanced_config_v1";
             const GAME_KEY = "gomoku_enhanced_game_v1";
             const THEME_KEY = "gomoku_enhanced_theme_v1";
+            const RECORDS_KEY = "gomoku_enhanced_records_v1";
+
+            const sandboxBtn = document.getElementById("sandboxBtn");
+            const recordsBtn = document.getElementById("recordsBtn");
+
+            const recordsModal = document.getElementById("recordsModal");
+            const closeRecordsBtn = document.getElementById("closeRecordsBtn");
+            const recordsContent = document.getElementById("recordsContent");
+            const clearRecordsBtn = document.getElementById("clearRecordsBtn");
+            const exportRecordsBtn = document.getElementById("exportRecordsBtn");
+
+            const autoSaveRecordEl = document.getElementById("autoSaveRecord");
+            const promptSaveRecordEl = document.getElementById("promptSaveRecord");
+            const roleModeEl = document.getElementById("roleMode");
+            const blackNameEl = document.getElementById("blackName");
+            const whiteNameEl = document.getElementById("whiteName");
 
             const canvas = document.getElementById("board");
             const ctx = canvas.getContext("2d");
@@ -596,7 +722,14 @@
                 timer: false,
                 forbidden: false,
                 review: true,
-                sound: true
+                sound: true,
+
+                autoSaveRecord: true,
+                promptSaveRecord: true,
+
+                roleMode: "default",
+                blackName: "黑方",
+                whiteName: "白方"
             };
 
             let config = loadConfig();
@@ -610,6 +743,12 @@
             let gameOver = false;
             let winner = 0;
             let winnerLine = [];
+
+            let recordSaved = false;
+            let recordId = null;
+
+            let sandbox = false;
+            let sandboxSnapshot = null;
 
             let timers = {1: 0, 2: 0};
             let activeStart = Date.now();
@@ -667,7 +806,15 @@
             undoBtn.onclick = undoMove;
 
             newBtn.onclick = () => {
+                if (sandbox) {
+                    toast("沙盒模式下请先退出沙盒");
+                    return;
+                }
+
+                maybePromptSaveBeforeNewGame();
+
                 if (moves.length && !confirm("确定重新开始一局吗？")) return;
+
                 exitReview(false);
                 newGame();
             };
@@ -700,6 +847,12 @@
                 }
             };
 
+            roleModeEl.onchange = () => {
+                const namesMode = roleModeEl.value === "names";
+                blackNameEl.disabled = !namesMode;
+                whiteNameEl.disabled = !namesMode;
+            };
+
             resetSettingsBtn.onclick = () => {
                 if (moves.length && !confirm("恢复默认设置会重新开始一局，确定吗？")) return;
                 config = {...defaultConfig};
@@ -711,6 +864,47 @@
                 newGame();
                 closeSettings();
                 toast("已恢复默认设置");
+            };
+
+            sandboxBtn.onclick = toggleSandbox;
+
+            recordsBtn.onclick = () => {
+                renderRecordsPanel();
+                recordsModal.classList.add("show");
+                recordsModal.setAttribute("aria-hidden", "false");
+            };
+
+            closeRecordsBtn.onclick = () => {
+                recordsModal.classList.remove("show");
+                recordsModal.setAttribute("aria-hidden", "true");
+            };
+
+            recordsModal.onclick = e => {
+                if (e.target === recordsModal) {
+                    recordsModal.classList.remove("show");
+                    recordsModal.setAttribute("aria-hidden", "true");
+                }
+            };
+
+            clearRecordsBtn.onclick = () => {
+                if (!confirm("确定清空所有棋谱与排行榜统计吗？")) return;
+                localStorage.removeItem(RECORDS_KEY);
+                renderRecordsPanel();
+                toast("棋谱统计已清空");
+            };
+
+            exportRecordsBtn.onclick = () => {
+                const records = loadRecords();
+                const text = JSON.stringify(records, null, 2);
+                const blob = new Blob([text], {type: "application/json"});
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "gomoku-records.json";
+                a.click();
+
+                URL.revokeObjectURL(url);
             };
 
             applySettingsBtn.onclick = applySettings;
@@ -737,8 +931,10 @@
                 try {
                     const raw = localStorage.getItem(CONFIG_KEY);
                     if (!raw) return {...defaultConfig};
+
                     const saved = JSON.parse(raw);
                     const size = clampInt(saved.size, 3, 25, defaultConfig.size);
+
                     return {
                         size,
                         winLength: normalizeWin(saved.winLength, size),
@@ -747,7 +943,14 @@
                         timer: !!saved.timer,
                         forbidden: !!saved.forbidden,
                         review: saved.review !== false,
-                        sound: saved.sound !== false
+                        sound: saved.sound !== false,
+
+                        autoSaveRecord: saved.autoSaveRecord !== false,
+                        promptSaveRecord: saved.promptSaveRecord !== false,
+
+                        roleMode: saved.roleMode === "names" ? "names" : "default",
+                        blackName: String(saved.blackName || "黑方").slice(0, 12),
+                        whiteName: String(saved.whiteName || "白方").slice(0, 12)
                     };
                 } catch {
                     return {...defaultConfig};
@@ -782,10 +985,197 @@
                     winnerLine = Array.isArray(data.winnerLine) ? data.winnerLine : [];
                     timers = data.timers || {1: 0, 2: 0};
                     activeStart = data.activeStart || Date.now();
+
+                    recordSaved = !!data.recordSaved;
+                    recordId = data.recordId || null;
                 } catch { }
             }
 
+            function getPlayers() {
+                if (config.roleMode === "names") {
+                    return {
+                        1: (config.blackName || "黑方").trim() || "黑方",
+                        2: (config.whiteName || "白方").trim() || "白方"
+                    };
+                }
+
+                return {
+                    1: "黑子",
+                    2: "白子"
+                };
+            }
+
+            function playerName(color) {
+                return getPlayers()[color] || (color === 1 ? "黑子" : "白子");
+            }
+
+            function loadRecords() {
+                try {
+                    const raw = localStorage.getItem(RECORDS_KEY);
+                    const arr = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(arr) ? arr : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveRecords(records) {
+                localStorage.setItem(RECORDS_KEY, JSON.stringify(records.slice(-300)));
+            }
+
+            function saveRecord(source = "manual") {
+                if (!moves.length) {
+                    toast("暂无棋谱可保存");
+                    return false;
+                }
+
+                const players = getPlayers();
+                const shownTimers = getShownTimers();
+
+                const rec = {
+                    id: recordId || `${Date.now()}_${Math.random().toString(16).slice(2)}`,
+                    time: new Date().toISOString(),
+                    source,
+                    size: N,
+                    winLength: winNeed,
+                    forbidden: config.forbidden,
+                    roleMode: config.roleMode,
+                    players: {
+                        black: players[1],
+                        white: players[2]
+                    },
+                    winner,
+                    winnerName: winner ? players[winner] : "平局",
+                    moves: moves.map(m => ({row: m.row, col: m.col, color: m.color})),
+                    timers: {
+                        black: shownTimers[1],
+                        white: shownTimers[2]
+                    }
+                };
+
+                const records = loadRecords();
+                const idx = records.findIndex(r => r.id === rec.id);
+
+                if (idx >= 0) {
+                    records[idx] = rec;
+                } else {
+                    records.push(rec);
+                }
+
+                saveRecords(records);
+
+                recordSaved = true;
+                recordId = rec.id;
+
+                saveGame();
+                toast(source === "auto" ? "棋谱已自动保存" : "棋谱已保存");
+
+                return true;
+            }
+
+            function onGameFinished() {
+                if (sandbox) return;
+
+                if (config.autoSaveRecord) {
+                    saveRecord("auto");
+                }
+            }
+
+            function maybePromptSaveBeforeNewGame() {
+                if (sandbox) return true;
+                if (!gameOver) return true;
+                if (!moves.length) return true;
+                if (recordSaved) return true;
+                if (config.autoSaveRecord) return true;
+                if (!config.promptSaveRecord) return true;
+
+                if (confirm("本局已经结束，但棋谱尚未保存。是否现在保存？")) {
+                    saveRecord("prompt");
+                }
+
+                return true;
+            }
+
+            function cloneState() {
+                return {
+                    board: board.map(row => row.slice()),
+                    moves: moves.map(m => ({...m})),
+                    current,
+                    selected: selected ? {...selected} : null,
+                    gameOver,
+                    winner,
+                    winnerLine: winnerLine.map(p => ({...p})),
+                    timers: {...timers},
+                    activeStart,
+                    recordSaved,
+                    recordId
+                };
+            }
+
+            function restoreState(s) {
+                board = s.board.map(row => row.slice());
+                moves = s.moves.map(m => ({...m}));
+                current = s.current;
+                selected = s.selected ? {...s.selected} : null;
+                gameOver = s.gameOver;
+                winner = s.winner;
+                winnerLine = s.winnerLine.map(p => ({...p}));
+                timers = {...s.timers};
+                activeStart = s.activeStart;
+                recordSaved = s.recordSaved;
+                recordId = s.recordId;
+            }
+
+            function toggleSandbox() {
+                if (sandbox) {
+                    exitSandbox();
+                } else {
+                    enterSandbox();
+                }
+            }
+
+            function enterSandbox() {
+                if (isReview) exitReview(true);
+
+                sandboxSnapshot = cloneState();
+                sandbox = true;
+
+                document.documentElement.dataset.sandbox = "on";
+                sandboxBtn.textContent = "退出沙盒";
+
+                // 沙盒用于模拟变化，允许从终局继续推演
+                gameOver = false;
+                winner = 0;
+                winnerLine = [];
+                selected = null;
+                activeStart = Date.now();
+
+                updateUI();
+                draw();
+                toast("已进入沙盒模式，本局状态已临时保存");
+            }
+
+            function exitSandbox() {
+                if (!sandbox) return;
+
+                if (sandboxSnapshot) {
+                    restoreState(sandboxSnapshot);
+                }
+
+                sandbox = false;
+                sandboxSnapshot = null;
+
+                document.documentElement.dataset.sandbox = "";
+                sandboxBtn.textContent = "沙盒";
+
+                updateUI();
+                draw();
+                toast("已退出沙盒，恢复进入前状态");
+            }
+
             function saveGame() {
+                if (sandbox) return;
+
                 const data = {
                     size: N,
                     winNeed,
@@ -796,8 +1186,11 @@
                     winner,
                     winnerLine,
                     timers,
-                    activeStart
+                    activeStart,
+                    recordSaved,
+                    recordId
                 };
+
                 localStorage.setItem(GAME_KEY, JSON.stringify(data));
             }
 
@@ -1141,15 +1534,17 @@
                     gameOver = true;
                     winner = current;
                     winnerLine = line;
-                    toast((winner === 1 ? "黑子" : "白子") + "获胜！");
+                    toast(playerName(winner) + "获胜！");
                     playSound("win");
                     vibrate([30, 40, 30]);
+                    onGameFinished();
                 } else if (moves.length >= N * N) {
                     gameOver = true;
                     winner = 0;
                     winnerLine = [];
                     toast("棋盘已满，平局");
                     playSound("win");
+                    onGameFinished();
                 } else {
                     current = current === 1 ? 2 : 1;
                     activeStart = Date.now();
@@ -1304,6 +1699,13 @@
                     return;
                 }
 
+                if (recordSaved && recordId) {
+                    const records = loadRecords().filter(r => r.id !== recordId);
+                    saveRecords(records);
+                    recordSaved = false;
+                    recordId = null;
+                }
+
                 const last = moves.pop();
                 board[last.row][last.col] = 0;
                 current = last.color;
@@ -1323,6 +1725,8 @@
             function newGame() {
                 board = createBoard(N);
                 moves = [];
+                recordSaved = false;
+                recordId = null;
                 current = 1;
                 selected = null;
                 gameOver = false;
@@ -1406,9 +1810,17 @@
             }
 
             function updateUI() {
-                subTitle.textContent = `${N}×${N} · ${winNeed}连胜 · ${config.forbidden ? "禁手开启" : "自由规则"}`;
+                const players = getPlayers();
+                const sandboxText = sandbox ? " · 沙盒模拟中" : "";
+                const roleText = config.roleMode === "names"
+                    ? `${players[1]} vs ${players[2]}`
+                    : "默认角色";
 
-                reviewBtn.disabled = !config.review || !moves.length;
+                subTitle.textContent = `${N}×${N} · ${winNeed}连胜 · ${config.forbidden ? "禁手开启" : "自由规则"} · ${roleText}${sandboxText}`;
+                settingsBtn.disabled = sandbox;
+                reviewBtn.disabled = sandbox || !config.review || !moves.length;
+                newBtn.disabled = sandbox;
+                recordsBtn.disabled = sandbox;
                 undoBtn.disabled = isReview || moves.length === 0;
                 confirmBtn.disabled = !selected || gameOver || !config.doubleConfirm || isReview;
 
@@ -1425,21 +1837,27 @@
                 if (gameOver) {
                     if (winner === 1) {
                         turnIcon.className = "stone-icon black";
-                        statusText.textContent = "黑子获胜";
+                        statusText.textContent = playerName(1) + "获胜";
                     } else if (winner === 2) {
                         turnIcon.className = "stone-icon white";
-                        statusText.textContent = "白子获胜";
+                        statusText.textContent = playerName(2) + "获胜";
                     } else {
                         turnIcon.className = "stone-icon black";
                         statusText.textContent = "平局";
                     }
-                    hint.textContent = "本局结束。可点击“新局”，或“悔棋”回到上一步。";
+
+                    hint.textContent = recordSaved
+                        ? "本局结束，棋谱已保存。可点击“新局”，或“悔棋”回到上一步。"
+                        : "本局结束。可点击“新局”，或手动保存棋谱。";
+
                     updateTimerText();
                     return;
                 }
 
                 turnIcon.className = "stone-icon " + (current === 1 ? "black" : "white");
-                statusText.textContent = current === 1 ? "黑子回合" : "白子回合";
+                statusText.textContent = sandbox
+                    ? `沙盒：${playerName(current)}回合`
+                    : `${playerName(current)}回合`;
 
                 if (!config.doubleConfirm) {
                     hint.textContent = "当前为单次点击直接落子，可在设置中开启二次确认。";
@@ -1451,6 +1869,163 @@
                 }
 
                 updateTimerText();
+            }
+
+            function renderRecordsPanel() {
+                const records = loadRecords();
+                const namedRecords = records.filter(r => r.roleMode === "names");
+
+                if (!records.length) {
+                    recordsContent.innerHTML = `
+            <div class="records-block">
+                <h3>暂无棋谱</h3>
+                <div class="records-muted">结束对局并保存棋谱后，这里会显示排行榜和个人信息。</div>
+            </div>
+        `;
+                    return;
+                }
+
+                const stats = {};
+
+                function ensure(name) {
+                    if (!stats[name]) {
+                        stats[name] = {
+                            name,
+                            games: 0,
+                            wins: 0,
+                            losses: 0,
+                            draws: 0
+                        };
+                    }
+                    return stats[name];
+                }
+
+                for (const r of namedRecords) {
+                    const black = r.players?.black || "黑方";
+                    const white = r.players?.white || "白方";
+
+                    const b = ensure(black);
+                    const w = ensure(white);
+
+                    b.games++;
+                    w.games++;
+
+                    if (r.winner === 1) {
+                        b.wins++;
+                        w.losses++;
+                    } else if (r.winner === 2) {
+                        w.wins++;
+                        b.losses++;
+                    } else {
+                        b.draws++;
+                        w.draws++;
+                    }
+                }
+
+                const rank = Object.values(stats).sort((a, b) => {
+                    const awr = a.games ? a.wins / a.games : 0;
+                    const bwr = b.games ? b.wins / b.games : 0;
+                    return b.wins - a.wins || bwr - awr || b.games - a.games;
+                });
+
+                const rankHtml = rank.length
+                    ? `
+            <table class="records-table">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>玩家</th>
+                        <th>局数</th>
+                        <th>胜</th>
+                        <th>负</th>
+                        <th>平</th>
+                        <th>胜率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rank.map((p, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${escapeHtml(p.name)}</td>
+                            <td>${p.games}</td>
+                            <td>${p.wins}</td>
+                            <td>${p.losses}</td>
+                            <td>${p.draws}</td>
+                            <td>${p.games ? Math.round(p.wins / p.games * 100) : 0}%</td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>
+        `
+                    : `<div class="records-muted">排行榜只统计“双方名字”模式保存的对局。</div>`;
+
+                const recent = records.slice().reverse().slice(0, 20);
+
+                const recentHtml = `
+        <table class="records-table">
+            <thead>
+                <tr>
+                    <th>时间</th>
+                    <th>对局</th>
+                    <th>结果</th>
+                    <th>手数</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${recent.map(r => `
+                    <tr>
+                        <td>${formatRecordTime(r.time)}</td>
+                        <td>${escapeHtml((r.players?.black || "黑子") + " vs " + (r.players?.white || "白子"))}</td>
+                        <td>${escapeHtml(r.winnerName || "平局")}</td>
+                        <td>${r.moves?.length || 0}</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>
+    `;
+
+                recordsContent.innerHTML = `
+        <div class="records-block">
+            <h3>排行榜</h3>
+            ${rankHtml}
+        </div>
+
+        <div class="records-block">
+            <h3>最近棋谱</h3>
+            ${recentHtml}
+        </div>
+
+        <div class="records-block">
+            <h3>说明</h3>
+            <div class="records-muted">
+                当前共保存 ${records.length} 份棋谱。<br>
+                只有在“角色玩法：双方名字”模式下保存的棋谱，会进入排行榜和个人信息统计。
+            </div>
+        </div>
+    `;
+            }
+
+            function formatRecordTime(iso) {
+                try {
+                    const d = new Date(iso);
+                    const mm = String(d.getMonth() + 1).padStart(2, "0");
+                    const dd = String(d.getDate()).padStart(2, "0");
+                    const hh = String(d.getHours()).padStart(2, "0");
+                    const mi = String(d.getMinutes()).padStart(2, "0");
+                    return `${mm}-${dd} ${hh}:${mi}`;
+                } catch {
+                    return "-";
+                }
+            }
+
+            function escapeHtml(s) {
+                return String(s).replace(/[&<>"']/g, ch => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                }[ch]));
             }
 
             function commitTimer() {
@@ -1501,6 +2076,15 @@
                 forbiddenEnabledEl.checked = config.forbidden;
                 reviewEnabledEl.checked = config.review;
                 soundEnabledEl.checked = config.sound;
+                autoSaveRecordEl.checked = config.autoSaveRecord;
+                promptSaveRecordEl.checked = config.promptSaveRecord;
+                roleModeEl.value = config.roleMode;
+                blackNameEl.value = config.blackName;
+                whiteNameEl.value = config.whiteName;
+
+                const namesMode = config.roleMode === "names";
+                blackNameEl.disabled = !namesMode;
+                whiteNameEl.disabled = !namesMode;
             }
 
             function openSettings() {
@@ -1529,7 +2113,12 @@
                     timer: timerEnabledEl.checked,
                     forbidden: forbiddenEnabledEl.checked,
                     review: reviewEnabledEl.checked,
-                    sound: soundEnabledEl.checked
+                    sound: soundEnabledEl.checked,
+                    autoSaveRecord: autoSaveRecordEl.checked,
+                    promptSaveRecord: promptSaveRecordEl.checked,
+                    roleMode: roleModeEl.value === "names" ? "names" : "default",
+                    blackName: (blackNameEl.value || "黑方").trim().slice(0, 12),
+                    whiteName: (whiteNameEl.value || "白方").trim().slice(0, 12)
                 };
 
                 const needReset = nextConfig.size !== config.size || nextConfig.winLength !== config.winLength;

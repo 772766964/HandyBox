@@ -292,13 +292,118 @@
                 padding-top: 4px
             }
         }
+
+        :root {
+            --btn-bg: linear-gradient(180deg, #fff6df, #e2b875);
+            --btn-bg-hover: linear-gradient(180deg, #fffaf0, #efca88);
+            --btn-border: #8b5724;
+            --btn-text: #4a260d;
+            --btn-shadow: rgba(75, 38, 12, .28);
+
+            --btn-active-bg: linear-gradient(180deg, #ffdf85, #c46b28);
+            --btn-active-text: #fff7dc;
+
+            --danger-bg: linear-gradient(180deg, #ff9d8d, #c13d2e);
+        }
+
+        /* 通用按钮美化 */
+        button {
+            appearance: none;
+            border: 1px solid var(--btn-border);
+            border-radius: 12px;
+            padding: 9px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--btn-text);
+            background: var(--btn-bg);
+            box-shadow:
+                0 3px 0 rgba(91, 46, 18, .45),
+                0 8px 18px var(--btn-shadow);
+            cursor: pointer;
+            transition:
+                transform .15s ease,
+                box-shadow .15s ease,
+                filter .15s ease,
+                background .15s ease;
+        }
+
+        button:hover {
+            background: var(--btn-bg-hover);
+            transform: translateY(-1px);
+            box-shadow:
+                0 4px 0 rgba(91, 46, 18, .45),
+                0 10px 22px rgba(75, 38, 12, .34);
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow:
+                0 1px 0 rgba(91, 46, 18, .45),
+                0 4px 10px rgba(75, 38, 12, .24);
+        }
+
+        button.active {
+            color: var(--btn-active-text);
+            background: var(--btn-active-bg);
+            border-color: #6f3512;
+            box-shadow:
+                inset 0 2px 4px rgba(255, 255, 255, .25),
+                0 3px 0 rgba(91, 46, 18, .55),
+                0 10px 22px rgba(145, 68, 18, .38);
+        }
+
+        button.danger {
+            color: #fff;
+            border-color: #8f1d14;
+            background: var(--danger-bg);
+        }
+
+        /* 禁用状态 */
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+            transform: none;
+            filter: grayscale(.2);
+        }
+
+        /* 隐藏按钮 */
+        .hidden {
+            display: none !important;
+        }
+
+        /* 沙盒模式整体背景 */
+        body.sandbox-active {
+            background:
+                radial-gradient(circle at 20% 10%, rgba(88, 222, 158, .22), transparent 34%),
+                radial-gradient(circle at 80% 0%, rgba(255, 211, 91, .18), transparent 30%),
+                linear-gradient(135deg, #16261f, #2f2415 55%, #18130d) !important;
+        }
+
+        body.sandbox-active .app,
+        body.sandbox-active .container,
+        body.sandbox-active .panel,
+        body.sandbox-active main {
+            border-color: rgba(129, 237, 172, .35);
+        }
+
+        /* 沙盒模式棋盘发光 */
+        body.sandbox-active canvas#board {
+            box-shadow:
+                0 0 0 3px rgba(113, 240, 166, .35),
+                0 0 28px rgba(98, 235, 157, .35),
+                0 18px 40px rgba(0, 0, 0, .45);
+        }
+
+        .hidden {
+            display: none !important;
+        }
     </style>
 </head>
 
 <body>
     <div class="app">
         <header>
-            <div class="title">离线中国象棋</div>
+            <div class="title"><a href="./index.html">离线中国象棋</a></div>
             <div class="badge">PWA 单机版</div>
         </header>
 
@@ -365,6 +470,16 @@
             <label class="row">
                 <span>音效</span>
                 <input type="checkbox" id="soundEnabled">
+            </label>
+
+            <label class="row">
+                <span>自动保存</span>
+                <input type="checkbox" id="autoSave">
+            </label>
+
+            <label class="row" id="saveReminderRow">
+                <span>保存提醒</span>
+                <input type="checkbox" id="saveReminder">
             </label>
 
             <label class="row">
@@ -524,6 +639,8 @@
                 dangerHint: true,
                 sandbox: false,
                 sound: true,
+                autoSave: true,
+                saveReminder: true,
 
                 timeEnabled: false,
                 timeMinutes: 10,
@@ -554,6 +671,7 @@
                 captured: {red: [], black: []},
 
                 moves: [],
+                recordSaved: false,
                 timers: {red: 600, black: 600},
                 sandboxSelected: null,
                 replaying: false,
@@ -580,7 +698,7 @@
                 localStorage.setItem(STORE_RECORDS, JSON.stringify(records));
             }
 
-            function saveRecord(name) {
+            function saveRecord(name, options = {}) {
                 const records = loadRecords();
 
                 records.unshift({
@@ -588,17 +706,48 @@
                     name: name || `对局 ${new Date().toLocaleString()}`,
                     date: new Date().toLocaleString(),
                     moves: state.moves,
-                    board: state.board,
+                    board: cloneBoard(state.board),
                     turn: state.turn,
-                    captured: state.captured,
-                    timers: state.timers,
+                    captured: {
+                        red: state.captured.red.map(p => ({...p})),
+                        black: state.captured.black.map(p => ({...p}))
+                    },
+                    timers: {...state.timers},
                     over: state.over,
-                    last: state.last
+                    last: state.last ? {...state.last} : null
                 });
 
                 saveRecords(records.slice(0, 50));
+                state.recordSaved = true;
+                saveGame();
                 renderRecordList();
-                setStatus("对局已保存");
+                if (!options.silent) {
+                    setStatus("对局已保存");
+                }
+            }
+
+            function hasUnsavedRecord() {
+                return state.moves.length > 0 && !state.recordSaved;
+            }
+
+            function saveCurrentRecordIfNeeded(reason = "对局") {
+                if (!hasUnsavedRecord()) return false;
+
+                const name = `${reason} ${new Date().toLocaleString()}`;
+
+                if (settings.autoSave) {
+                    saveRecord(name, {silent: true});
+                    return true;
+                }
+
+                if (settings.saveReminder) {
+                    if (confirm("当前对局尚未保存，是否保存？")) {
+                        saveRecord(name);
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
             function renderRecordList() {
@@ -961,7 +1110,7 @@
                         sandbox: true,
                         time: Date.now()
                     });
-
+                    state.recordSaved = false;
                     state.sandboxSelected = null;
                     saveGame();
                     draw();
@@ -1094,7 +1243,11 @@
                         const winner = OPP[state.turn];
                         setStatus(`${SIDE_NAME[winner]}胜：${SIDE_NAME[state.turn]}超时`);
                         saveGame();
-                        saveRecord(`超时局 ${new Date().toLocaleString()}`);
+                        if (settings.autoSave && hasUnsavedRecord()) {
+                            saveRecord(`超时局 ${new Date().toLocaleString()}`, {silent: true});
+                        } else if (!settings.autoSave && settings.saveReminder) {
+                            saveCurrentRecordIfNeeded("超时局");
+                        }
                         draw();
                         playSound("win");
                         return;
@@ -1153,6 +1306,7 @@
                 state.board = initialBoard();
                 resetTimers();
                 state.moves = [];
+                state.recordSaved = false;
                 startTimer();
                 state.turn = "red";
                 state.selected = null;
@@ -1188,7 +1342,8 @@
                     over: state.over,
                     captured: state.captured,
                     moves: state.moves,
-                    timers: state.timers
+                    timers: state.timers,
+                    recordSaved: !!state.recordSaved
                 };
 
                 localStorage.setItem(STORE_GAME, JSON.stringify(data));
@@ -1203,6 +1358,7 @@
 
 
                     state.moves = data.moves || [];
+                    state.recordSaved = !!data.recordSaved;
                     state.timers = data.timers || {
                         red: (settings.timeMinutes || 10) * 60,
                         black: (settings.timeMinutes || 10) * 60
@@ -1465,13 +1621,12 @@
                     text: moveText,
                     time: Date.now()
                 });
-
+                state.recordSaved = false;
                 if (settings.timeEnabled) {
                     state.timers[moving.side] += Number(settings.timeIncrement) || 0;
                 }
 
                 playSound(captured ? "capture" : "move");
-
                 if (captured) {
                     state.captured[moving.side].push(captured);
                 }
@@ -1499,6 +1654,10 @@
                         if (checked) playSound("check");
                         setStatus(`${SIDE_NAME[state.turn]}走棋${checked ? "，被将军！" : ""}`);
                     }
+                }
+
+                if (state.over && settings.autoSave && hasUnsavedRecord()) {
+                    saveRecord(`已结束对局 ${new Date().toLocaleString()}`, {silent: true});
                 }
 
                 saveGame();
@@ -1537,6 +1696,7 @@
                 state.pending = null;
 
                 setStatus(`${SIDE_NAME[state.turn]}走棋`);
+                state.recordSaved = false;
                 saveGame();
                 renderCaptured();
                 draw();
@@ -1619,6 +1779,23 @@
                 roundRect(4, 4, w - 8, h - 8, 12);
                 ctx.stroke();
                 ctx.restore();
+
+                if (settings.sandbox) {
+                    ctx.save();
+
+                    ctx.fillStyle = "rgba(34, 91, 58, .16)";
+                    ctx.fillRect(0, 0, w, h);
+
+                    ctx.font = `700 ${Math.max(22, w * 0.06)}px "KaiTi","STKaiti","SimSun",serif`;
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    ctx.fillStyle = "rgba(255, 245, 190, .16)";
+                    ctx.translate(w / 2, h / 2);
+                    ctx.rotate(-Math.PI / 8);
+                    ctx.fillText("沙盒分析模式", 0, 0);
+
+                    ctx.restore();
+                }
             }
 
             function roundRect(x, y, w, h, r) {
@@ -2041,7 +2218,59 @@
                 }
             }
 
+            function updateModeUI() {
+                document.body.classList.toggle("sandbox-active", !!settings.sandbox);
+
+                const sandboxBtn = document.getElementById("sandboxBtn");
+                const aiBtn = document.getElementById("aiBtn");
+                const undoBtn = document.getElementById("undoBtn");
+
+                if (sandboxBtn) {
+                    sandboxBtn.classList.toggle("active", !!settings.sandbox);
+
+                    // 如果设置中关闭沙盒，则页面按钮隐藏
+                    sandboxBtn.classList.toggle("hidden", !settings.sandbox);
+
+                    sandboxBtn.textContent = settings.sandbox ? "沙盒模式：开" : "沙盒模式";
+                    sandboxBtn.title = settings.sandbox ? "点击关闭沙盒模式" : "沙盒模式已关闭，可在设置中开启";
+                }
+
+                if (aiBtn) {
+                    aiBtn.classList.toggle("active", !!settings.aiEnabled);
+
+                    // 设置中关闭 AI 后，页面 AI 按钮消失
+                    aiBtn.classList.toggle("hidden", !settings.aiEnabled);
+
+                    aiBtn.textContent = settings.aiEnabled
+                        ? `AI：${SIDE_NAME[settings.aiSide]}`
+                        : "AI";
+
+                    aiBtn.title = settings.aiEnabled
+                        ? "点击关闭 AI"
+                        : "AI 已关闭，可在设置中开启";
+                }
+
+                if (undoBtn) {
+                    // 不允许悔棋时，悔棋按钮隐藏
+                    undoBtn.classList.toggle("hidden", !settings.allowUndo);
+                }
+            }
+
             function bindUI() {
+                window.addEventListener("beforeunload", (e) => {
+                    if (!hasUnsavedRecord()) return;
+
+                    if (settings.autoSave) {
+                        saveRecord(`自动保存 ${new Date().toLocaleString()}`, {silent: true});
+                        return;
+                    }
+
+                    if (settings.saveReminder) {
+                        e.preventDefault();
+                        e.returnValue = "";
+                    }
+                });
+
                 document.getElementById("recordBtn").addEventListener("click", () => {
                     renderRecordList();
                     document.getElementById("recordDlg").showModal();
@@ -2062,19 +2291,31 @@
                     settings.sandbox = !settings.sandbox;
                     saveSettings();
                     syncSettingForm();
+
                     state.selected = null;
                     state.pending = null;
                     state.sandboxSelected = null;
-                    setStatus(settings.sandbox ? "沙盒模式已开启" : `${SIDE_NAME[state.turn]}走棋`);
+                    updateModeUI();
+
+                    if (settings.sandbox) {
+                        setStatus("沙盒模式已开启：可自由移动棋子");
+                    } else {
+                        setStatus(`${SIDE_NAME[state.turn]}走棋`);
+                    }
                     draw();
                 });
 
                 document.getElementById("aiBtn").addEventListener("click", () => {
                     settings.aiEnabled = !settings.aiEnabled;
+
                     saveSettings();
                     syncSettingForm();
+                    updateModeUI();
+
                     setStatus(settings.aiEnabled ? "AI 已开启" : "AI 已关闭");
-                    maybeRunAI();
+                    if (settings.aiEnabled) {
+                        maybeRunAI();
+                    }
                 });
 
                 document.getElementById("undoBtn").addEventListener("click", undo);
@@ -2087,9 +2328,7 @@
 
                 document.getElementById("newBtn").addEventListener("click", () => {
                     if (state.moves.length && !state.over) {
-                        if (confirm("是否先保存当前对局？")) {
-                            saveRecord(`未完局 ${new Date().toLocaleString()}`);
-                        }
+                        saveCurrentRecordIfNeeded("未完局");
                     }
 
                     if (confirm("确定重新开始？当前棋局会被清空。")) {
@@ -2119,6 +2358,8 @@
                     "dangerHint",
                     "sandboxMode",
                     "soundEnabled",
+                    "autoSave",
+                    "saveReminder",
                     "timeEnabled",
                     "timeMinutes",
                     "timeIncrement",
@@ -2146,6 +2387,10 @@
                 document.getElementById("dangerHint").checked = settings.dangerHint;
                 document.getElementById("sandboxMode").checked = settings.sandbox;
                 document.getElementById("soundEnabled").checked = settings.sound;
+
+                document.getElementById("autoSave").checked = settings.autoSave;
+                document.getElementById("saveReminder").checked = settings.saveReminder;
+                updateSaveSettingVisibility();
 
                 document.getElementById("timeEnabled").checked = settings.timeEnabled;
                 document.getElementById("timeMinutes").value = settings.timeMinutes;
@@ -2177,6 +2422,8 @@
                 settings.dangerHint = document.getElementById("dangerHint").checked;
                 settings.sandbox = document.getElementById("sandboxMode").checked;
                 settings.sound = document.getElementById("soundEnabled").checked;
+                settings.autoSave = document.getElementById("autoSave").checked;
+                settings.saveReminder = document.getElementById("saveReminder").checked;
 
                 settings.timeEnabled = document.getElementById("timeEnabled").checked;
                 settings.timeMinutes = Number(document.getElementById("timeMinutes").value) || 10;
@@ -2192,7 +2439,6 @@
 
                 settings.redPieceColor = document.getElementById("redPieceColor").value;
                 settings.blackPieceColor = document.getElementById("blackPieceColor").value;
-
                 settings.pieceTheme = document.getElementById("pieceTheme").value;
 
                 if (settings.timeEnabled && (!oldTimeEnabled || oldMinutes !== settings.timeMinutes)) {
@@ -2200,22 +2446,42 @@
                         resetTimers();
                     }
                 }
-
+                updateSaveSettingVisibility();
                 saveSettings();
                 startTimer();
-
                 state.selected = null;
                 state.pending = null;
                 state.sandboxSelected = null;
-
+                updateModeUI();
                 draw();
-                setStatus(settings.sandbox ? "沙盒模式" : `${SIDE_NAME[state.turn]}走棋`);
-                maybeRunAI();
+
+                if (settings.sandbox) {
+                    setStatus("沙盒模式已开启：可自由移动棋子");
+                } else {
+                    setStatus(`${SIDE_NAME[state.turn]}走棋`);
+                }
+                if (settings.aiEnabled) {
+                    maybeRunAI();
+                }
+            }
+
+            function updateSaveSettingVisibility() {
+                const row = document.getElementById("saveReminderRow");
+                const reminder = document.getElementById("saveReminder");
+
+                if (!row || !reminder) return;
+
+                if (settings.autoSave) {
+                    row.classList.add("hidden");
+                    reminder.disabled = true;
+                } else {
+                    row.classList.remove("hidden");
+                    reminder.disabled = false;
+                }
             }
 
             function init() {
                 loadSettings();
-
                 if (!loadGame()) {
                     resetGame();
                 } else {
@@ -2224,7 +2490,7 @@
 
                 bindUI();
                 syncSettingForm();
-
+                updateModeUI();
                 requestAnimationFrame(resizeCanvas);
             }
 
