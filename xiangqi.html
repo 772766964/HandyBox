@@ -2229,25 +2229,25 @@
                     sandboxBtn.classList.toggle("active", !!settings.sandbox);
 
                     // 如果设置中关闭沙盒，则页面按钮隐藏
-                    sandboxBtn.classList.toggle("hidden", !settings.sandbox);
+                    // sandboxBtn.classList.toggle("hidden", !settings.sandbox);
 
-                    sandboxBtn.textContent = settings.sandbox ? "沙盒模式：开" : "沙盒模式";
-                    sandboxBtn.title = settings.sandbox ? "点击关闭沙盒模式" : "沙盒模式已关闭，可在设置中开启";
+                    sandboxBtn.textContent = settings.sandbox ? "沙盒:开" : "沙盒模式";
+                    sandboxBtn.title = settings.sandbox ? "点击关闭沙盒模式" : "沙盒模式已关闭，再次点击可开启";
                 }
 
                 if (aiBtn) {
                     aiBtn.classList.toggle("active", !!settings.aiEnabled);
 
                     // 设置中关闭 AI 后，页面 AI 按钮消失
-                    aiBtn.classList.toggle("hidden", !settings.aiEnabled);
+                    // aiBtn.classList.toggle("hidden", !settings.aiEnabled);
 
                     aiBtn.textContent = settings.aiEnabled
-                        ? `AI：${SIDE_NAME[settings.aiSide]}`
+                        ? `AI:${SIDE_NAME[settings.aiSide]}`
                         : "AI";
 
                     aiBtn.title = settings.aiEnabled
                         ? "点击关闭 AI"
-                        : "AI 已关闭，可在设置中开启";
+                        : "AI 已关闭，再次点击可开启";
                 }
 
                 if (undoBtn) {

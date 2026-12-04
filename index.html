@@ -871,11 +871,31 @@
               </div>
             </div>
           </div>
+
+          <div class="setting-item">
+            <div class="setting-main">
+              <div class="setting-name">打开应用时检测更新</div>
+              <div class="setting-desc">开启后，每次打开 HandyBox 时会联网检查是否有新版。</div>
+            </div>
+            <label>
+              <input id="autoCheckUpdateToggle" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-main">
+              <div class="setting-name">更新前清空本浏览器缓存</div>
+              <div class="setting-desc">只清理当前浏览器里 HandyBox 的离线缓存，不影响其他网站。</div>
+            </div>
+            <label>
+              <input id="clearCacheBeforeUpdateToggle" type="checkbox" />
+            </label>
+          </div>
         </div>
 
         <div class="settings-actions">
           <button id="updateOfflineBtn" class="primary-action" type="button">
-            联网更新离线数据
+            检测应用更新
           </button>
 
           <button id="clearOfflineBtn" class="danger-action" type="button">
@@ -884,7 +904,7 @@
         </div>
 
         <div id="updateMessage" class="update-message">
-          保持离线优先。只有点击“联网更新离线数据”时才会连接服务器。
+          默认不会主动联网。开启或点击检测后，才会检查新版应用。
         </div>
       </section>
 
@@ -1085,7 +1105,7 @@
 
     renderTools();
 
-    const APP_VERSION = "2.4.2";
+    const APP_VERSION = "2.4.3";
 
     const settingsToggle = document.getElementById("settingsToggle");
     const settingsClose = document.getElementById("settingsClose");
@@ -1153,94 +1173,6 @@
     refreshLastUpdateText();
     updateNetworkStatus();
 
-    function sendMessageToServiceWorker(message) {
-      return new Promise(function (resolve, reject) {
-        if (!navigator.serviceWorker || !navigator.serviceWorker.controller) {
-          reject(new Error("当前页面还没有被 Service Worker 控制，请重新打开应用后再试。"));
-          return;
-        }
-
-        const messageChannel = new MessageChannel();
-
-        messageChannel.port1.onmessage = function (event) {
-          resolve(event.data);
-        };
-
-        navigator.serviceWorker.controller.postMessage(message, [
-          messageChannel.port2
-        ]);
-
-        setTimeout(function () {
-          reject(new Error("Service Worker 响应超时"));
-        }, 30000);
-      });
-    }
-
-    function waitForServiceWorkerState(worker, state, timeout) {
-      return new Promise(function (resolve) {
-        if (!worker) {
-          resolve(null);
-          return;
-        }
-
-        if (worker.state === state) {
-          resolve(worker);
-          return;
-        }
-
-        const timer = setTimeout(function () {
-          resolve(null);
-        }, timeout || 8000);
-
-        worker.addEventListener("statechange", function onStateChange() {
-          if (worker.state === state) {
-            clearTimeout(timer);
-            worker.removeEventListener("statechange", onStateChange);
-            resolve(worker);
-          }
-        });
-      });
-    }
-
-    function waitForWaitingServiceWorker(registration, timeout) {
-      return new Promise(function (resolve) {
-        if (registration.waiting) {
-          resolve(registration.waiting);
-          return;
-        }
-
-        if (registration.installing) {
-          waitForServiceWorkerState(registration.installing, "installed", timeout)
-            .then(resolve);
-          return;
-        }
-
-        const timer = setTimeout(function () {
-          resolve(null);
-        }, timeout || 8000);
-
-        registration.addEventListener("updatefound", function onUpdateFound() {
-          const newWorker = registration.installing;
-
-          if (!newWorker) {
-            clearTimeout(timer);
-            registration.removeEventListener("updatefound", onUpdateFound);
-            resolve(null);
-            return;
-          }
-
-          newWorker.addEventListener("statechange", function onStateChange() {
-            if (newWorker.state === "installed") {
-              clearTimeout(timer);
-              registration.removeEventListener("updatefound", onUpdateFound);
-              newWorker.removeEventListener("statechange", onStateChange);
-              resolve(newWorker);
-            }
-          });
-        });
-      });
-    }
-
     function waitForControllerChange(timeout) {
       return new Promise(function (resolve) {
         const timer = setTimeout(function () {
@@ -1253,17 +1185,6 @@
           resolve(true);
         });
       });
-    }
-
-    function withTimeout(promise, timeout, message) {
-      return Promise.race([
-        promise,
-        new Promise(function (_, reject) {
-          setTimeout(function () {
-            reject(new Error(message || "操作超时"));
-          }, timeout);
-        })
-      ]);
     }
 
     async function activateWaitingServiceWorkerIfAny(registration) {
@@ -1282,22 +1203,121 @@
       return true;
     }
 
-    async function manualUpdateOfflineCache() {
+    const AUTO_CHECK_KEY = "handyboxAutoCheckUpdate";
+    const CLEAR_BEFORE_UPDATE_KEY = "handyboxClearCacheBeforeUpdate";
+
+    const autoCheckUpdateToggle = document.getElementById("autoCheckUpdateToggle");
+    const clearCacheBeforeUpdateToggle = document.getElementById("clearCacheBeforeUpdateToggle");
+
+    autoCheckUpdateToggle.checked = localStorage.getItem(AUTO_CHECK_KEY) === "1";
+    clearCacheBeforeUpdateToggle.checked = localStorage.getItem(CLEAR_BEFORE_UPDATE_KEY) === "1";
+
+    autoCheckUpdateToggle.addEventListener("change", function () {
+      localStorage.setItem(AUTO_CHECK_KEY, autoCheckUpdateToggle.checked ? "1" : "0");
+
+      if (autoCheckUpdateToggle.checked) {
+        setUpdateMessage("已开启：打开应用时会检测更新。");
+      } else {
+        setUpdateMessage("已关闭：打开应用时不会主动检测更新。");
+      }
+    });
+
+    clearCacheBeforeUpdateToggle.addEventListener("change", function () {
+      localStorage.setItem(CLEAR_BEFORE_UPDATE_KEY, clearCacheBeforeUpdateToggle.checked ? "1" : "0");
+
+      if (clearCacheBeforeUpdateToggle.checked) {
+        setUpdateMessage("已开启：检测更新前会清空 HandyBox 离线缓存。");
+      } else {
+        setUpdateMessage("已关闭：检测更新前不会主动清空缓存。");
+      }
+    });
+
+    function waitForControllerChange(timeout) {
+      return new Promise(function (resolve) {
+        const timer = setTimeout(function () {
+          resolve(false);
+        }, timeout || 8000);
+
+        navigator.serviceWorker.addEventListener("controllerchange", function onControllerChange() {
+          clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+          resolve(true);
+        });
+      });
+    }
+
+    function waitForInstallingWorker(registration, timeout) {
+      return new Promise(function (resolve) {
+        if (registration.waiting) {
+          resolve(registration.waiting);
+          return;
+        }
+
+        if (registration.installing) {
+          const worker = registration.installing;
+
+          worker.addEventListener("statechange", function onStateChange() {
+            if (worker.state === "installed") {
+              worker.removeEventListener("statechange", onStateChange);
+              resolve(worker);
+            }
+          });
+
+          return;
+        }
+
+        const timer = setTimeout(function () {
+          resolve(null);
+        }, timeout || 10000);
+
+        registration.addEventListener("updatefound", function onUpdateFound() {
+          const worker = registration.installing;
+
+          if (!worker) {
+            clearTimeout(timer);
+            registration.removeEventListener("updatefound", onUpdateFound);
+            resolve(null);
+            return;
+          }
+
+          worker.addEventListener("statechange", function onStateChange() {
+            if (worker.state === "installed") {
+              clearTimeout(timer);
+              registration.removeEventListener("updatefound", onUpdateFound);
+              worker.removeEventListener("statechange", onStateChange);
+              resolve(worker);
+            }
+          });
+        });
+      });
+    }
+
+    async function clearHandyBoxCachesOnly() {
+      if (!("caches" in window)) {
+        return;
+      }
+
+      const names = await caches.keys();
+
+      await Promise.all(
+        names.map(function (name) {
+          if (name.startsWith("handybox-")) {
+            return caches.delete(name);
+          }
+        })
+      );
+    }
+
+    async function checkAppUpdate(options) {
+      options = options || {};
+
       if (!("serviceWorker" in navigator)) {
-        alert("当前浏览器不支持 Service Worker。");
+        setUpdateMessage("当前浏览器不支持 Service Worker。");
         return;
       }
 
       if (!navigator.onLine) {
-        alert("当前处于离线状态，无法联网更新。");
-        return;
-      }
-
-      const ok = confirm(
-        "将连接网络并尝试从服务器更新 HandyBox 的离线数据。\n\n如果 GitHub 网络不稳定，旧缓存仍会尽量保留。\n\n确定继续吗？"
-      );
-
-      if (!ok) {
+        setUpdateMessage("当前离线，无法检测更新。");
         return;
       }
 
@@ -1305,84 +1325,81 @@
       clearOfflineBtn.disabled = true;
 
       try {
-        setUpdateMessage("正在准备 Service Worker...");
+        setUpdateMessage("正在准备更新检测...");
+
+        if (clearCacheBeforeUpdateToggle.checked) {
+          setUpdateMessage("正在清空 HandyBox 本浏览器离线缓存...");
+          await clearHandyBoxCachesOnly();
+        }
 
         let registration = await navigator.serviceWorker.getRegistration();
 
         if (!registration) {
-          setUpdateMessage("正在注册 Service Worker...");
+          setUpdateMessage("正在首次注册离线能力...");
 
-          registration = await withTimeout(
-            navigator.serviceWorker.register("./sw.js", {
-              updateViaCache: "none"
-            }),
-            10000,
-            "Service Worker 注册超时，请检查 sw.js 是否存在或是否可访问。"
-          );
+          registration = await navigator.serviceWorker.register("./sw.js", {
+            updateViaCache: "none"
+          });
+
+          await navigator.serviceWorker.ready;
+
+          localStorage.setItem("handyboxLastManualUpdate", String(Date.now()));
+          refreshLastUpdateText();
+
+          setUpdateMessage("离线能力已启用。请重新打开一次应用以获得完整离线体验。");
+          return;
         }
 
-        setUpdateMessage("正在等待 Service Worker 激活...");
+        setUpdateMessage("正在检测是否有新版...");
 
-        registration = await withTimeout(
-          navigator.serviceWorker.ready,
-          10000,
-          "Service Worker 激活超时。可能是 sw.js 安装失败，或缓存列表里有文件 404。"
-        );
-
-        setUpdateMessage("正在检查应用更新...");
-
-        const waitingPromise = waitForWaitingServiceWorker(registration, 9000);
+        const waitingPromise = waitForInstallingWorker(registration, 12000);
 
         try {
           await registration.update();
         } catch (error) {
-          console.warn("检查 Service Worker 更新失败：", error);
+          console.warn("检测更新失败：", error);
+          throw error;
         }
 
-        const newWorker = await waitingPromise;
+        const newWorker = registration.waiting || await waitingPromise;
 
-        if (newWorker || registration.waiting) {
-          setUpdateMessage("发现新版应用核心，正在激活...");
-          await activateWaitingServiceWorkerIfAny(registration);
-          registration = await navigator.serviceWorker.ready;
+        if (!newWorker) {
+          setUpdateMessage("已经是最新版本。");
+          return;
         }
 
-        setUpdateMessage("正在联网刷新离线缓存...");
+        const shouldApply = options.silent
+          ? true
+          : confirm("检测到新版 HandyBox，是否立即启用？");
 
-        const result = await sendMessageToServiceWorker({
-          type: "REFRESH_APP_CACHE"
+        if (!shouldApply) {
+          setUpdateMessage("发现新版，但你暂时没有启用。");
+          return;
+        }
+
+        setUpdateMessage("正在启用新版...");
+
+        newWorker.postMessage({
+          type: "SKIP_WAITING"
         });
 
-        if (!result || !result.ok) {
-          throw new Error(result && result.message ? result.message : "离线缓存更新失败");
-        }
-
-        const detail = result.result;
+        await waitForControllerChange(8000);
 
         localStorage.setItem("handyboxLastManualUpdate", String(Date.now()));
         refreshLastUpdateText();
 
-        setUpdateMessage(
-          "更新完成：" +
-          detail.success +
-          " 个成功，" +
-          detail.failed +
-          " 个失败。即将重新加载..."
-        );
+        setUpdateMessage("新版已启用，正在重新加载...");
 
         setTimeout(function () {
           window.location.reload();
-        }, 800);
+        }, 500);
       } catch (error) {
         console.error(error);
 
         setUpdateMessage(
-          "更新失败：" +
-          (error && error.message ? error.message : String(error)) +
-          "。已继续保留旧离线缓存。"
+          "检测更新失败：" +
+          (error && error.message ? error.message : String(error))
         );
-
-        alert("更新失败，已保留旧缓存。\n\n" + (error && error.message ? error.message : String(error)));
       } finally {
         updateOfflineBtn.disabled = false;
         clearOfflineBtn.disabled = false;
@@ -1391,7 +1408,7 @@
 
     async function clearOfflineCache() {
       const ok = confirm(
-        "确定要清空 HandyBox 的离线缓存吗？\n\n清空后，如果没有网络，应用可能无法正常打开。"
+        "确定要清空 HandyBox 在本浏览器里的离线缓存吗？\n\n清空后，如果没有网络，应用可能无法正常打开。"
       );
 
       if (!ok) {
@@ -1402,28 +1419,14 @@
       clearOfflineBtn.disabled = true;
 
       try {
-        setUpdateMessage("正在清空离线缓存...");
+        setUpdateMessage("正在清空 HandyBox 离线缓存...");
 
-        if ("caches" in window) {
-          const cacheNames = await caches.keys();
-
-          await Promise.all(
-            cacheNames.map(function (cacheName) {
-              return caches.delete(cacheName);
-            })
-          );
-        }
+        await clearHandyBoxCachesOnly();
 
         localStorage.removeItem("handyboxLastManualUpdate");
         refreshLastUpdateText();
 
-        setUpdateMessage("离线缓存已清空，即将重新加载...");
-
-        setTimeout(function () {
-          const url = new URL(window.location.href);
-          url.searchParams.set("reload", String(Date.now()));
-          window.location.replace(url.toString());
-        }, 600);
+        setUpdateMessage("HandyBox 离线缓存已清空。联网刷新页面后会重新建立缓存。");
       } catch (error) {
         console.error(error);
         setUpdateMessage("清空失败：" + (error && error.message ? error.message : String(error)));
@@ -1433,7 +1436,12 @@
       }
     }
 
-    updateOfflineBtn.addEventListener("click", manualUpdateOfflineCache);
+    updateOfflineBtn.addEventListener("click", function () {
+      checkAppUpdate({
+        silent: false
+      });
+    });
+
     clearOfflineBtn.addEventListener("click", clearOfflineCache);
 
     if ("serviceWorker" in navigator) {
@@ -1441,14 +1449,31 @@
         try {
           const existingRegistration = await navigator.serviceWorker.getRegistration();
 
-          if (!existingRegistration) {
-            await navigator.serviceWorker.register("./sw.js", {
-              updateViaCache: "none"
-            });
+          if ("serviceWorker" in navigator) {
+            window.addEventListener("load", async function () {
+              try {
+                const existingRegistration = await navigator.serviceWorker.getRegistration();
 
-            console.log("Service Worker 首次注册完成");
-          } else {
-            console.log("Service Worker 已存在，不主动检查更新");
+                if (!existingRegistration) {
+                  await navigator.serviceWorker.register("./sw.js", {
+                    updateViaCache: "none"
+                  });
+
+                  console.log("Service Worker 首次注册完成");
+                } else {
+                  console.log("Service Worker 已存在");
+                }
+
+                if (localStorage.getItem(AUTO_CHECK_KEY) === "1") {
+                  checkAppUpdate({
+                    silent: true
+                  });
+                }
+              } catch (error) {
+                console.error("Service Worker 处理失败：", error);
+                setUpdateMessage("离线能力初始化失败：" + (error && error.message ? error.message : String(error)));
+              }
+            });
           }
         } catch (error) {
           console.error("Service Worker 注册失败：", error);
