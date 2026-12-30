@@ -205,7 +205,7 @@
         .toolbar {
             flex: 0 0 auto;
             display: grid;
-            grid-template-columns: repeat(8, 1fr);
+            grid-template-columns: repeat(10, 1fr);
             gap: 5px;
         }
 
@@ -471,7 +471,7 @@
 
         @media (max-width:390px) {
             .toolbar {
-                grid-template-columns: repeat(4, 1fr);
+                grid-template-columns: repeat(5, 1fr);
             }
         }
     </style>
@@ -512,9 +512,11 @@
         <section class="toolbar">
             <button id="undoBtn">悔棋</button>
             <button id="confirmBtn" class="primary" disabled>确认</button>
+            <button id="resignBtn" class="danger">认输</button>
             <button id="sandboxBtn">沙盒</button>
             <button id="reviewBtn">复盘</button>
             <button id="recordsBtn">榜单</button>
+            <button id="usersBtn">用户</button>
             <button id="settingsBtn">设置</button>
             <button id="themeBtn">夜间</button>
             <button id="newBtn" class="danger">新局</button>
@@ -600,25 +602,21 @@
                     关闭自动保存时，新局前提示保存棋谱
                 </label>
 
-                <div class="field">
-                    <label>角色玩法</label>
-                    <select id="roleMode">
-                        <option value="default">默认：黑子 / 白子</option>
-                        <option value="names">双方名字</option>
-                    </select>
-                </div>
-
                 <div class="two">
                     <div class="field">
-                        <label>黑方名字</label>
-                        <input id="blackName" type="text" maxlength="12" placeholder="黑方">
+                        <label>默认黑方用户</label>
+                        <select id="blackUserSelect"></select>
                     </div>
 
                     <div class="field">
-                        <label>白方名字</label>
-                        <input id="whiteName" type="text" maxlength="12" placeholder="白方">
+                        <label>默认白方用户</label>
+                        <select id="whiteUserSelect"></select>
                     </div>
                 </div>
+
+                <small style="color:var(--muted);line-height:1.4">
+                    用户在“用户”面板中统一管理。新局时也可以重新选择黑白双方。
+                </small>
 
                 <small style="color:var(--muted);line-height:1.4">
                     修改棋盘大小或胜利连子数会重新开始一局；开启禁手规则建议使用 15×15、五连胜。
@@ -628,6 +626,84 @@
             <div class="actions">
                 <button id="resetSettingsBtn">恢复默认</button>
                 <button id="applySettingsBtn" class="primary">应用设置</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="newGameModal" class="modal" aria-hidden="true">
+        <div class="sheet">
+            <div class="sheet-head">
+                <h2>开始新局</h2>
+                <button id="closeNewGameBtn">关闭</button>
+            </div>
+
+            <div class="form">
+                <div class="two">
+                    <div class="field">
+                        <label>黑方</label>
+                        <select id="newBlackUser"></select>
+                    </div>
+
+                    <div class="field">
+                        <label>白方</label>
+                        <select id="newWhiteUser"></select>
+                    </div>
+                </div>
+
+                <small style="color:var(--muted);line-height:1.4">
+                    黑白双方不能是同一个用户。默认用户为莉莉和星星。
+                </small>
+            </div>
+
+            <div class="actions">
+                <button id="cancelNewGameBtn">取消</button>
+                <button id="startNewGameBtn" class="primary">开始</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="usersModal" class="modal" aria-hidden="true">
+        <div class="sheet">
+            <div class="sheet-head">
+                <h2>用户管理</h2>
+                <button id="closeUsersBtn">关闭</button>
+            </div>
+
+            <div class="form">
+                <div class="field">
+                    <label>新增用户</label>
+                    <input id="newUserName" type="text" maxlength="12" placeholder="输入用户名">
+                    <small>用户名不能重名，不能超过 12 个字符。</small>
+                </div>
+
+                <button id="addUserBtn" class="primary">新增用户</button>
+
+                <div class="records-block">
+                    <h3>现有用户</h3>
+                    <div id="usersList" class="records-muted"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="recordViewerModal" class="modal" aria-hidden="true">
+        <div class="sheet">
+            <div class="sheet-head">
+                <h2>棋谱详情</h2>
+                <button id="closeRecordViewerBtn">关闭</button>
+            </div>
+
+            <div id="recordViewerInfo" class="records-muted" style="margin-bottom:10px;"></div>
+
+            <div style="display:grid;place-items:center;margin:10px 0;">
+                <canvas id="recordViewerCanvas" style="width:100%;max-width:420px;aspect-ratio:1/1;"></canvas>
+            </div>
+
+            <div class="reviewbar show">
+                <button id="recordPrevBtn">上一步</button>
+                <button id="recordNextBtn">下一步</button>
+                <button id="recordStartBtn">开头</button>
+                <button id="recordEndBtn" class="primary">末尾</button>
             </div>
         </div>
     </div>
@@ -658,6 +734,7 @@
             const GAME_KEY = "gomoku_enhanced_game_v1";
             const THEME_KEY = "gomoku_enhanced_theme_v1";
             const RECORDS_KEY = "gomoku_enhanced_records_v1";
+            const USERS_KEY = "gomoku_enhanced_users_v1";
 
             const sandboxBtn = document.getElementById("sandboxBtn");
             const recordsBtn = document.getElementById("recordsBtn");
@@ -712,6 +789,34 @@
             const reviewEnabledEl = document.getElementById("reviewEnabled");
             const soundEnabledEl = document.getElementById("soundEnabled");
 
+            const resignBtn = document.getElementById("resignBtn");
+            const usersBtn = document.getElementById("usersBtn");
+
+            const usersModal = document.getElementById("usersModal");
+            const closeUsersBtn = document.getElementById("closeUsersBtn");
+            const newUserNameEl = document.getElementById("newUserName");
+            const addUserBtn = document.getElementById("addUserBtn");
+            const usersList = document.getElementById("usersList");
+
+            const blackUserSelect = document.getElementById("blackUserSelect");
+            const whiteUserSelect = document.getElementById("whiteUserSelect");
+
+            const newGameModal = document.getElementById("newGameModal");
+            const closeNewGameBtn = document.getElementById("closeNewGameBtn");
+            const cancelNewGameBtn = document.getElementById("cancelNewGameBtn");
+            const startNewGameBtn = document.getElementById("startNewGameBtn");
+            const newBlackUser = document.getElementById("newBlackUser");
+            const newWhiteUser = document.getElementById("newWhiteUser");
+
+            const recordViewerModal = document.getElementById("recordViewerModal");
+            const closeRecordViewerBtn = document.getElementById("closeRecordViewerBtn");
+            const recordViewerInfo = document.getElementById("recordViewerInfo");
+            const recordViewerCanvas = document.getElementById("recordViewerCanvas");
+            const recordPrevBtn = document.getElementById("recordPrevBtn");
+            const recordNextBtn = document.getElementById("recordNextBtn");
+            const recordStartBtn = document.getElementById("recordStartBtn");
+            const recordEndBtn = document.getElementById("recordEndBtn");
+
             const toastEl = document.getElementById("toast");
 
             const defaultConfig = {
@@ -727,10 +832,13 @@
                 autoSaveRecord: true,
                 promptSaveRecord: true,
 
-                roleMode: "default",
-                blackName: "黑方",
-                whiteName: "白方"
+                blackUser: "莉莉",
+                whiteUser: "星星"
             };
+
+            let viewingRecord = null;
+            let viewingRecordIndex = 0;
+            let viewingRecordBoard = [];
 
             let config = loadConfig();
             let N = config.size;
@@ -743,6 +851,7 @@
             let gameOver = false;
             let winner = 0;
             let winnerLine = [];
+            let resultReason = "";
 
             let recordSaved = false;
             let recordId = null;
@@ -769,6 +878,7 @@
             initTheme();
             loadGame();
             resizeCanvas();
+            renderUserOptions();
             syncSettingsForm();
             updateUI();
             draw();
@@ -813,10 +923,13 @@
 
                 maybePromptSaveBeforeNewGame();
 
-                if (moves.length && !confirm("确定重新开始一局吗？")) return;
+                renderUserOptions();
 
-                exitReview(false);
-                newGame();
+                newBlackUser.value = config.blackUser || "莉莉";
+                newWhiteUser.value = config.whiteUser || "星星";
+
+                newGameModal.classList.add("show");
+                newGameModal.setAttribute("aria-hidden", "false");
             };
 
             themeBtn.onclick = () => {
@@ -948,9 +1061,8 @@
                         autoSaveRecord: saved.autoSaveRecord !== false,
                         promptSaveRecord: saved.promptSaveRecord !== false,
 
-                        roleMode: saved.roleMode === "names" ? "names" : "default",
-                        blackName: String(saved.blackName || "黑方").slice(0, 12),
-                        whiteName: String(saved.whiteName || "白方").slice(0, 12)
+                        blackUser: String(saved.blackUser || saved.blackName || "莉莉").slice(0, 12),
+                        whiteUser: String(saved.whiteUser || saved.whiteName || "星星").slice(0, 12)
                     };
                 } catch {
                     return {...defaultConfig};
@@ -976,6 +1088,7 @@
                     const data = JSON.parse(raw);
                     if (!data || data.size !== N || !Array.isArray(data.moves)) return;
 
+                    resultReason = data.resultReason || "";
                     board = data.board || createBoard(N);
                     moves = data.moves || [];
                     current = data.current === 2 ? 2 : 1;
@@ -992,17 +1105,313 @@
             }
 
             function getPlayers() {
-                if (config.roleMode === "names") {
-                    return {
-                        1: (config.blackName || "黑方").trim() || "黑方",
-                        2: (config.whiteName || "白方").trim() || "白方"
-                    };
+                return {
+                    1: config.blackUser || "莉莉",
+                    2: config.whiteUser || "星星"
+                };
+            }
+
+            function loadUsers() {
+                try {
+                    const raw = localStorage.getItem(USERS_KEY);
+                    const arr = raw ? JSON.parse(raw) : null;
+
+                    let users = Array.isArray(arr) ? arr : ["莉莉", "星星"];
+
+                    users = users
+                        .map(v => String(v || "").trim())
+                        .filter(Boolean);
+
+                    if (!users.includes("莉莉")) users.unshift("莉莉");
+                    if (!users.includes("星星")) users.push("星星");
+
+                    return Array.from(new Set(users));
+                } catch {
+                    return ["莉莉", "星星"];
+                }
+            }
+
+            function saveUsers(users) {
+                const clean = Array.from(new Set(
+                    users.map(v => String(v || "").trim()).filter(Boolean)
+                ));
+
+                localStorage.setItem(USERS_KEY, JSON.stringify(clean));
+            }
+
+            function renderUserOptions() {
+                const users = loadUsers();
+
+                const selects = [
+                    blackUserSelect,
+                    whiteUserSelect,
+                    newBlackUser,
+                    newWhiteUser
+                ];
+
+                for (const sel of selects) {
+                    if (!sel) continue;
+
+                    const old = sel.value;
+                    sel.innerHTML = users.map(name => {
+                        return `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`;
+                    }).join("");
+
+                    if (users.includes(old)) {
+                        sel.value = old;
+                    }
                 }
 
-                return {
-                    1: "黑子",
-                    2: "白子"
-                };
+                if (blackUserSelect) blackUserSelect.value = config.blackUser || "莉莉";
+                if (whiteUserSelect) whiteUserSelect.value = config.whiteUser || "星星";
+                if (newBlackUser) newBlackUser.value = config.blackUser || "莉莉";
+                if (newWhiteUser) newWhiteUser.value = config.whiteUser || "星星";
+            }
+
+            function renderUsersList() {
+                const users = loadUsers();
+
+                usersList.innerHTML = users.map(name => {
+                    return `<div>· ${escapeHtml(name)}</div>`;
+                }).join("");
+            }
+
+            function addUser() {
+                const name = newUserNameEl.value.trim();
+
+                if (!name) {
+                    toast("请输入用户名");
+                    return;
+                }
+
+                if (name.length > 12) {
+                    toast("用户名不能超过 12 个字符");
+                    return;
+                }
+
+                const users = loadUsers();
+
+                if (users.includes(name)) {
+                    toast("用户名已存在，不能重名");
+                    return;
+                }
+
+                users.push(name);
+                saveUsers(users);
+
+                newUserNameEl.value = "";
+
+                renderUserOptions();
+                renderUsersList();
+
+                toast("用户已新增");
+            }
+
+            function openRecordViewer(id) {
+                const records = loadRecords();
+                const rec = records.find(r => r.id === id);
+
+                if (!rec) {
+                    toast("棋谱不存在");
+                    return;
+                }
+
+                viewingRecord = rec;
+                viewingRecordIndex = rec.moves?.length || 0;
+
+                recordViewerModal.classList.add("show");
+                recordViewerModal.setAttribute("aria-hidden", "false");
+
+                updateRecordViewer();
+            }
+
+            function closeRecordViewer() {
+                recordViewerModal.classList.remove("show");
+                recordViewerModal.setAttribute("aria-hidden", "true");
+
+                viewingRecord = null;
+                viewingRecordIndex = 0;
+                viewingRecordBoard = [];
+            }
+
+            closeRecordViewerBtn.onclick = closeRecordViewer;
+
+            recordViewerModal.onclick = e => {
+                if (e.target === recordViewerModal) closeRecordViewer();
+            };
+
+            recordPrevBtn.onclick = () => {
+                if (!viewingRecord) return;
+                viewingRecordIndex = Math.max(0, viewingRecordIndex - 1);
+                updateRecordViewer();
+            };
+
+            recordNextBtn.onclick = () => {
+                if (!viewingRecord) return;
+                viewingRecordIndex = Math.min(viewingRecord.moves.length, viewingRecordIndex + 1);
+                updateRecordViewer();
+            };
+
+            recordStartBtn.onclick = () => {
+                if (!viewingRecord) return;
+                viewingRecordIndex = 0;
+                updateRecordViewer();
+            };
+
+            recordEndBtn.onclick = () => {
+                if (!viewingRecord) return;
+                viewingRecordIndex = viewingRecord.moves.length;
+                updateRecordViewer();
+            };
+
+            function updateRecordViewer() {
+                if (!viewingRecord) return;
+
+                const rec = viewingRecord;
+                const size = rec.size || 15;
+                const moves = rec.moves || [];
+
+                viewingRecordBoard = Array.from({length: size}, () => Array(size).fill(0));
+
+                for (let i = 0; i < viewingRecordIndex; i++) {
+                    const m = moves[i];
+                    if (!m) continue;
+                    if (m.row < 0 || m.col < 0) continue;
+                    if (m.row >= size || m.col >= size) continue;
+                    viewingRecordBoard[m.row][m.col] = m.color;
+                }
+
+                const black = rec.players?.black || "黑方";
+                const white = rec.players?.white || "白方";
+
+                recordViewerInfo.innerHTML = `
+        <div>对局：${escapeHtml(black)} 执黑 vs ${escapeHtml(white)} 执白</div>
+        <div>结果：${escapeHtml(rec.resultText || rec.winnerName || "平局")}</div>
+        <div>棋盘：${rec.size} × ${rec.size}，${rec.winLength || 5} 连胜</div>
+        <div>手数：${viewingRecordIndex} / ${moves.length}</div>
+        <div>时间：${escapeHtml(formatRecordTime(rec.time))}</div>
+    `;
+
+                recordPrevBtn.disabled = viewingRecordIndex <= 0;
+                recordNextBtn.disabled = viewingRecordIndex >= moves.length;
+                recordStartBtn.disabled = viewingRecordIndex <= 0;
+                recordEndBtn.disabled = viewingRecordIndex >= moves.length;
+
+                drawRecordViewerCanvas();
+            }
+
+            function drawRecordViewerCanvas() {
+                if (!viewingRecord) return;
+
+                const rec = viewingRecord;
+                const n = rec.size || 15;
+                const board = viewingRecordBoard;
+
+                const c = recordViewerCanvas;
+                const g = c.getContext("2d");
+
+                const rect = c.getBoundingClientRect();
+                const s = Math.max(260, Math.floor(rect.width || 360));
+                const ratio = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+
+                c.width = Math.round(s * ratio);
+                c.height = Math.round(s * ratio);
+                c.style.height = s + "px";
+
+                g.setTransform(ratio, 0, 0, ratio, 0, 0);
+                g.clearRect(0, 0, s, s);
+
+                const p = Math.max(18, Math.round(s * 0.075));
+                const cellSize = (s - p * 2) / (n - 1);
+                const r = Math.max(3, cellSize * 0.42);
+
+                const grad = g.createLinearGradient(0, 0, s, s);
+                grad.addColorStop(0, "#e8bd72");
+                grad.addColorStop(1, "#c98c43");
+
+                g.fillStyle = grad;
+                g.fillRect(0, 0, s, s);
+
+                g.strokeStyle = "rgba(57,32,12,.74)";
+                g.lineWidth = Math.max(.75, s / 520);
+
+                for (let i = 0; i < n; i++) {
+                    const pos = p + i * cellSize;
+
+                    g.beginPath();
+                    g.moveTo(p, pos);
+                    g.lineTo(s - p, pos);
+                    g.stroke();
+
+                    g.beginPath();
+                    g.moveTo(pos, p);
+                    g.lineTo(pos, s - p);
+                    g.stroke();
+                }
+
+                for (let row = 0; row < n; row++) {
+                    for (let col = 0; col < n; col++) {
+                        const color = board[row][col];
+                        if (!color) continue;
+
+                        const x = p + col * cellSize;
+                        const y = p + row * cellSize;
+
+                        drawRecordStone(g, x, y, r, color);
+                    }
+                }
+
+                const last = rec.moves?.[viewingRecordIndex - 1];
+
+                if (last && last.row >= 0 && last.col >= 0) {
+                    const x = p + last.col * cellSize;
+                    const y = p + last.row * cellSize;
+
+                    g.fillStyle = last.color === 1 ? "rgba(255,255,255,.9)" : "rgba(0,0,0,.75)";
+                    g.beginPath();
+                    g.arc(x, y, Math.max(1.8, r * .2), 0, Math.PI * 2);
+                    g.fill();
+                }
+            }
+
+            function drawRecordStone(g, x, y, r, color) {
+                g.save();
+
+                g.shadowColor = "rgba(0,0,0,.28)";
+                g.shadowBlur = r * .3;
+                g.shadowOffsetY = r * .15;
+
+                const grad = g.createRadialGradient(
+                    x - r * .35,
+                    y - r * .42,
+                    r * .12,
+                    x,
+                    y,
+                    r
+                );
+
+                if (color === 1) {
+                    grad.addColorStop(0, "#777");
+                    grad.addColorStop(.35, "#252525");
+                    grad.addColorStop(1, "#030303");
+                } else {
+                    grad.addColorStop(0, "#fff");
+                    grad.addColorStop(.56, "#f7f7f7");
+                    grad.addColorStop(1, "#cfcfcf");
+                }
+
+                g.fillStyle = grad;
+                g.beginPath();
+                g.arc(x, y, r, 0, Math.PI * 2);
+                g.fill();
+
+                if (color === 2) {
+                    g.shadowColor = "transparent";
+                    g.strokeStyle = "rgba(0,0,0,.18)";
+                    g.stroke();
+                }
+
+                g.restore();
             }
 
             function playerName(color) {
@@ -1039,13 +1448,14 @@
                     size: N,
                     winLength: winNeed,
                     forbidden: config.forbidden,
-                    roleMode: config.roleMode,
                     players: {
                         black: players[1],
                         white: players[2]
                     },
                     winner,
                     winnerName: winner ? players[winner] : "平局",
+                    resultReason,
+                    resultText: getResultText(),
                     moves: moves.map(m => ({row: m.row, col: m.col, color: m.color})),
                     timers: {
                         black: shownTimers[1],
@@ -1081,6 +1491,21 @@
                 }
             }
 
+            function getResultText() {
+                if (!gameOver) return "未结束";
+
+                if (resultReason === "resign") {
+                    const loser = winner === 1 ? 2 : 1;
+                    return `${playerName(loser)}认输，${playerName(winner)}获胜`;
+                }
+
+                if (winner) {
+                    return `${playerName(winner)}获胜`;
+                }
+
+                return "平局";
+            }
+
             function maybePromptSaveBeforeNewGame() {
                 if (sandbox) return true;
                 if (!gameOver) return true;
@@ -1108,6 +1533,7 @@
                     timers: {...timers},
                     activeStart,
                     recordSaved,
+                    resultReason,
                     recordId
                 };
             }
@@ -1123,6 +1549,7 @@
                 timers = {...s.timers};
                 activeStart = s.activeStart;
                 recordSaved = s.recordSaved;
+                resultReason = s.resultReason || "";
                 recordId = s.recordId;
             }
 
@@ -1188,6 +1615,7 @@
                     timers,
                     activeStart,
                     recordSaved,
+                    resultReason,
                     recordId
                 };
 
@@ -1534,6 +1962,7 @@
                     gameOver = true;
                     winner = current;
                     winnerLine = line;
+                    resultReason = "win";
                     toast(playerName(winner) + "获胜！");
                     playSound("win");
                     vibrate([30, 40, 30]);
@@ -1542,6 +1971,7 @@
                     gameOver = true;
                     winner = 0;
                     winnerLine = [];
+                    resultReason = "draw";
                     toast("棋盘已满，平局");
                     playSound("win");
                     onGameFinished();
@@ -1556,6 +1986,110 @@
                 updateUI();
                 draw();
             }
+
+            function closeNewGameModal() {
+                newGameModal.classList.remove("show");
+                newGameModal.setAttribute("aria-hidden", "true");
+            }
+
+            resignBtn.onclick = resignGame;
+            function resignGame() {
+                if (isReview) {
+                    toast("复盘模式下不能认输");
+                    return;
+                }
+
+                if (sandbox) {
+                    toast("沙盒模式下不能认输");
+                    return;
+                }
+
+                if (gameOver) {
+                    toast("本局已经结束");
+                    return;
+                }
+
+                if (!moves.length) {
+                    if (!confirm("当前还没有落子，确定认输吗？")) return;
+                } else {
+                    if (!confirm(playerName(current) + "确定认输吗？")) return;
+                }
+
+                commitTimer();
+
+                winner = current === 1 ? 2 : 1;
+                gameOver = true;
+                winnerLine = [];
+                resultReason = "resign";
+                selected = null;
+
+                toast(playerName(current) + "认输，" + playerName(winner) + "获胜");
+                playSound("win");
+                vibrate([30, 40, 30]);
+
+                onGameFinished();
+                saveGame();
+                updateUI();
+                draw();
+            }
+
+            closeNewGameBtn.onclick = closeNewGameModal;
+            cancelNewGameBtn.onclick = closeNewGameModal;
+
+            newGameModal.onclick = e => {
+                if (e.target === newGameModal) closeNewGameModal();
+            };
+
+            usersBtn.onclick = () => {
+                renderUserOptions();
+                renderUsersList();
+
+                usersModal.classList.add("show");
+                usersModal.setAttribute("aria-hidden", "false");
+            };
+
+            closeUsersBtn.onclick = () => {
+                usersModal.classList.remove("show");
+                usersModal.setAttribute("aria-hidden", "true");
+            };
+
+            usersModal.onclick = e => {
+                if (e.target === usersModal) {
+                    usersModal.classList.remove("show");
+                    usersModal.setAttribute("aria-hidden", "true");
+                }
+            };
+
+            addUserBtn.onclick = addUser;
+
+            newUserNameEl.addEventListener("keydown", e => {
+                if (e.key === "Enter") addUser();
+            });
+
+            startNewGameBtn.onclick = () => {
+                const black = newBlackUser.value;
+                const white = newWhiteUser.value;
+
+                if (!black || !white) {
+                    toast("请选择黑白双方");
+                    return;
+                }
+
+                if (black === white) {
+                    toast("黑白双方不能是同一个用户");
+                    return;
+                }
+
+                if (moves.length && !confirm("确定重新开始一局吗？")) return;
+
+                config.blackUser = black;
+                config.whiteUser = white;
+                saveConfig();
+
+                exitReview(false);
+                closeNewGameModal();
+                newGame();
+            };
 
             function checkWin(row, col, color) {
                 const dirs = [[1, 0], [0, 1], [1, 1], [1, -1]];
@@ -1732,6 +2266,7 @@
                 gameOver = false;
                 winner = 0;
                 winnerLine = [];
+                resultReason = "";
                 timers = {1: 0, 2: 0};
                 activeStart = Date.now();
 
@@ -1823,6 +2358,7 @@
                 recordsBtn.disabled = sandbox;
                 undoBtn.disabled = isReview || moves.length === 0;
                 confirmBtn.disabled = !selected || gameOver || !config.doubleConfirm || isReview;
+                resignBtn.disabled = sandbox || isReview || gameOver;
 
                 if (isReview) {
                     const last = moves[reviewIndex - 1];
@@ -1837,10 +2373,14 @@
                 if (gameOver) {
                     if (winner === 1) {
                         turnIcon.className = "stone-icon black";
-                        statusText.textContent = playerName(1) + "获胜";
+                        statusText.textContent = resultReason === "resign"
+                            ? playerName(2) + "认输，" + playerName(1) + "获胜"
+                            : playerName(1) + "获胜";
                     } else if (winner === 2) {
                         turnIcon.className = "stone-icon white";
-                        statusText.textContent = playerName(2) + "获胜";
+                        statusText.textContent = resultReason === "resign"
+                            ? playerName(1) + "认输，" + playerName(2) + "获胜"
+                            : playerName(2) + "获胜";
                     } else {
                         turnIcon.className = "stone-icon black";
                         statusText.textContent = "平局";
@@ -1873,14 +2413,14 @@
 
             function renderRecordsPanel() {
                 const records = loadRecords();
-                const namedRecords = records.filter(r => r.roleMode === "names");
+                const namedRecords = records;
 
                 if (!records.length) {
                     recordsContent.innerHTML = `
-            <div class="records-block">
-                <h3>暂无棋谱</h3>
-                <div class="records-muted">结束对局并保存棋谱后，这里会显示排行榜和个人信息。</div>
-            </div>
+                <div class="records-muted">
+                    当前共保存 ${records.length} 份棋谱。<br>
+                    排行榜按保存的用户对局自动统计。
+                </div>
         `;
                     return;
                 }
@@ -1973,10 +2513,10 @@
             </thead>
             <tbody>
                 ${recent.map(r => `
-                    <tr>
+                    <tr class="record-row" data-id="${escapeHtml(r.id)}" style="cursor:pointer;">
                         <td>${formatRecordTime(r.time)}</td>
                         <td>${escapeHtml((r.players?.black || "黑子") + " vs " + (r.players?.white || "白子"))}</td>
-                        <td>${escapeHtml(r.winnerName || "平局")}</td>
+                        <td>${escapeHtml(r.resultText || r.winnerName || "平局")}</td>
                         <td>${r.moves?.length || 0}</td>
                     </tr>
                 `).join("")}
@@ -2003,6 +2543,13 @@
             </div>
         </div>
     `;
+
+                recordsContent.querySelectorAll(".record-row").forEach(row => {
+                    row.onclick = () => {
+                        const id = row.dataset.id;
+                        openRecordViewer(id);
+                    };
+                });
             }
 
             function formatRecordTime(iso) {
@@ -2078,13 +2625,10 @@
                 soundEnabledEl.checked = config.sound;
                 autoSaveRecordEl.checked = config.autoSaveRecord;
                 promptSaveRecordEl.checked = config.promptSaveRecord;
-                roleModeEl.value = config.roleMode;
-                blackNameEl.value = config.blackName;
-                whiteNameEl.value = config.whiteName;
+                renderUserOptions();
 
-                const namesMode = config.roleMode === "names";
-                blackNameEl.disabled = !namesMode;
-                whiteNameEl.disabled = !namesMode;
+                blackUserSelect.value = config.blackUser || "莉莉";
+                whiteUserSelect.value = config.whiteUser || "星星";
             }
 
             function openSettings() {
@@ -2116,15 +2660,19 @@
                     sound: soundEnabledEl.checked,
                     autoSaveRecord: autoSaveRecordEl.checked,
                     promptSaveRecord: promptSaveRecordEl.checked,
-                    roleMode: roleModeEl.value === "names" ? "names" : "default",
-                    blackName: (blackNameEl.value || "黑方").trim().slice(0, 12),
-                    whiteName: (whiteNameEl.value || "白方").trim().slice(0, 12)
+                    blackUser: blackUserSelect.value || "莉莉",
+                    whiteUser: whiteUserSelect.value || "星星"
                 };
 
                 const needReset = nextConfig.size !== config.size || nextConfig.winLength !== config.winLength;
 
                 if (needReset && moves.length) {
                     if (!confirm("修改棋盘大小或胜利连子数会重新开始一局，确定吗？")) return;
+                }
+
+                if (nextConfig.blackUser === nextConfig.whiteUser) {
+                    toast("黑白双方不能选择同一个用户");
+                    return;
                 }
 
                 config = nextConfig;
